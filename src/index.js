@@ -26,6 +26,8 @@ export default {
 
 async function route(req, env, url, p) {
   const site = siteTarget(url); if (site) return siteRoute(req, env, url, site);
+  // app.flisk.si itself only exists for the *.app.flisk.si certificate: send people to the cabinet.
+  if (url.hostname === 'app.flisk.si') return Response.redirect('https://founder.flisk.si/', 301);
   const asset = appAsset(p); if (asset) return asset;
   const a = await authRoute(req, env, url); if (a) return a;
   if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /$\nDisallow: /app\nDisallow: /api/\nDisallow: /auth/\n', { headers: { 'content-type': 'text/plain' } });

@@ -198,3 +198,11 @@ describe('a job that did not work can be tried again', () => {
     expect((await (await req(e, a, `/api/work/${w.id}/approve`, 'POST', { hash: back.hash })).json()).status).toBe('failed');
   });
 });
+
+describe('app.flisk.si', () => {
+  test('the bare host sends people to the cabinet', async () => {
+    const r = await worker.fetch(new Request('https://app.flisk.si/anything'), env());
+    expect(r.status).toBe(301);
+    expect(r.headers.get('location')).toBe('https://founder.flisk.si/');
+  });
+});

@@ -7,6 +7,9 @@ compatibility_date = "2026-11-01"
 routes = [
   { pattern = "founder.flisk.si", custom_domain = true },
   { pattern = "*.app.flisk.si/*", zone_name = "flisk.si" },
+  # Also a custom domain: Cloudflare then issues a certificate for app.flisk.si and *.app.flisk.si (the free plan's
+  # universal certificate covers only one level, so <name>.app.flisk.si had no HTTPS without it).
+  { pattern = "app.flisk.si", custom_domain = true },
 ]
 
 [vars]
@@ -25,5 +28,5 @@ binding = "INFERENCE"
 service = "flisk-inference"
 
 # Owners' public web pages at <name>.app.flisk.si are served by this Worker (src/site.js) through the wildcard route above.
-# It only answers once a proxied wildcard DNS record *.app.flisk.si exists in the flisk.si zone (Cloudflare dashboard, DNS).
-# Until then the same page is at https://founder.flisk.si/s/<name>.
+# It needs the proxied wildcard DNS record *.app.flisk.si (A 192.0.2.1, added 2026-11-28) and the app.flisk.si custom domain
+# above for its certificate. The same page is also at https://founder.flisk.si/s/<name>.
