@@ -22,7 +22,9 @@ describe('lifecycle', () => {
     const { env, me, now, b, w } = await world();
     expect((await approve(env, me, w, w.hash, now)).status).toBe('approved');
     expect(await status(env)).toBe('approved');
-    expect((await start(env, me, b, now)).ran).toBe(1);
+    const s = await start(env, me, b, now);
+    expect(s.ran).toBe(1);
+    expect(s.note).toContain('the 1 job');
     expect(['done', 'failed']).toContain(await status(env));
   });
   test('stop cancels queued work and approvals are then refused', async () => {
@@ -37,4 +39,13 @@ describe('lifecycle', () => {
     expect((await reject(env, me, w, now)).status).toBe('rejected');
     expect((await reject(env, me, { ...w, status: 'rejected' }, now)).error).toBe('already_decided');
   });
+});
+
+test('start with nothing queued says so', async () => {
+  const { d1: mk } = await import('./d1.js');
+  const env = { DB: mk() }, now = Date.now();
+  await env.DB.prepare('INSERT INTO businesses (id, user_id, name, one_liner, north_star, status, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind('b2', 'u1', 'beta', 'x', 'Customers', 'paused', now).run();
+  const s = await start(env, { id: 'u1' }, { id: 'b2', north_star: 'Customers' }, now);
+  expect(s.ran).toBe(0);
+  expect(s.note).toContain('Nothing is waiting');
 });

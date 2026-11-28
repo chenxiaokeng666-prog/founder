@@ -40,7 +40,9 @@ export async function start(env, me, b, now) {
   const { results } = await env.DB.prepare("SELECT id FROM work_items WHERE business_id = ? AND status = 'approved' ORDER BY decided").bind(b.id).all();
   let ran = 0;
   for (const w of results || []) { await runApproved(env, me, w.id, now); ran++; }
-  return { status: 'active', ran };
+  // What the owner is told after Start: the toast shows this note, so it must match what really happened.
+  const note = ran ? `Doing ${ran === 1 ? 'the 1 job' : `the ${ran} jobs`} you said yes to.` : 'Nothing is waiting. A job you say yes to now runs right away.';
+  return { status: 'active', ran, note };
 }
 
 export async function stop(env, me, b, now) {

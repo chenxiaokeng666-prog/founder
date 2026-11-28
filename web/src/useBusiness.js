@@ -28,7 +28,7 @@ export function useBusiness(id, {say, onChange}) {
   const base = '/api/businesses/' + id;
   return {
     d, busy, load, run, act,
-    start: () => act(base + '/start', 'POST', {}, 'Started. The jobs you said yes to will now be done.'),
+    start: () => act(base + '/start', 'POST', {}, 'Started'),
     stop: () => act(base + '/stop', 'POST', {}, 'Stopped. Nothing else will happen.'),
     approve: (w) => act('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}, 'You said yes'),
     yesAll: (waiting) => run(async () => { for (const w of waiting) await call('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}); }, `You said yes to ${nJobs(waiting.length)}`),
