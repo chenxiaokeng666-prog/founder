@@ -42,8 +42,8 @@ const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 
 const path = () => location.pathname.replace(/\/+$/, '');
 const STATUS = {active: ['success', 'Working'], paused: ['neutral', 'Not started'], stopped: ['error', 'Stopped']};
 // What each logged action means, in plain words.
-// *.app.flisk.si has no DNS record yet, so the live page is served at <this host>/s/<name> (see wrangler.toml).
-const siteUrl = (name) => location.origin + '/s/' + name;
+// Live pages are at <name>.app.flisk.si; in local dev the same page is at <this host>/s/<name>.
+const siteUrl = (name) => (/\.flisk\.si$/.test(location.hostname) ? 'https://' + name + '.app.flisk.si' : location.origin + '/s/' + name);
 const siteLabel = (name) => siteUrl(name).replace(/^https?:\/\//, '');
 const DID = {retry: 'Back in your list', unpublished: 'Taken offline', signup_removed: 'Email removed', created: 'Plan made', approved: 'You said yes', rejected: 'You said no', started: 'Started', stopped: 'Stopped', done: 'Done', failed: 'Did not work', running: 'Working on it', caps: 'Limits changed', settings: 'Details changed', proposed: 'New job suggested', deleted: 'Deleted'};
 
@@ -102,7 +102,7 @@ function Onboard({onCreated}) {
         <TextArea label="Your business" isLabelHidden value={idea} onChange={setIdea} rows={3} placeholder="For example: a family pizzeria near the train station" />
         <HStack gap={2} wrap="wrap">{EXAMPLES.map((x) => <Button key={x} label={x} size="sm" variant="secondary" onClick={() => setIdea(x)} />)}</HStack>
         <Collapsible trigger={<Text type="supporting" color="secondary">Choose a short name yourself (you can skip this)</Text>}>
-          <div style={{maxWidth: 320, paddingTop: 8}}><TextInput label="Name" value={name} onChange={setName} placeholder="marios-pizza" description="Used for your web address, like founder.flisk.si/s/marios-pizza" /></div>
+          <div style={{maxWidth: 320, paddingTop: 8}}><TextInput label="Name" value={name} onChange={setName} placeholder="marios-pizza" description="Used for your web address, like marios-pizza.app.flisk.si" /></div>
         </Collapsible>
         <HStack gap={3} align="center" wrap="wrap"><Button label="Make my plan" variant="primary" size="lg" type="submit" isDisabled={idea.trim().length < 8} icon={ic(SparklesIcon)} />
           <Text type="supporting" color="secondary">Free · nothing goes online · nothing is paid</Text></HStack>
