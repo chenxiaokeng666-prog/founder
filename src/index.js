@@ -19,7 +19,11 @@ const html = (body) => new Response(body, { headers: { 'content-type': 'text/htm
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
-    const res = await route(req, env, url, p).catch(() => json(500, { error: 'server_error' }));
+    const res = await route(req, env, url, p).catch((e) => {
+      // Logged so `wrangler tail` shows why; the visitor only gets a plain error. No request data (cookies, bodies) is logged.
+      console.error('server_error', req.method, p, e?.stack || String(e));
+      return json(500, { error: 'server_error' });
+    });
     return withSecure(res);
   },
 };
