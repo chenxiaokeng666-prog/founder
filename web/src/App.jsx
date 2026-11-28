@@ -40,6 +40,7 @@ const ic = (I) => <Icon icon={I} size="sm" />;
 const plain = (t) => String(t || '').replace(/\s*\(up to [^)]*\)/, '');
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const path = () => location.pathname.replace(/\/+$/, '');
+const CHAT_ORIGIN = 'https://chat.flisk.si';
 const STATUS = {active: ['success', 'Working'], paused: ['neutral', 'Not started'], stopped: ['error', 'Stopped']};
 // What each logged action means, in plain words.
 // *.app.flisk.si has no DNS record yet, so the live page is served at <this host>/s/<name> (see wrangler.toml).
@@ -339,8 +340,23 @@ function Business({id, onChange, onDeleted, businesses, go}) {
   const [text, setText] = useState(''), [adding, setAdding] = useState(false), [doc, setDoc] = useState(null), inputRef = useRef(null), toast = useToast();
   const say = (body) => toast({body, autoHideDuration: 4000});
   const {d, busy, load, run, act, start, stop, approve, yesAll: yesAllOf, setCap} = useBusiness(id, {say, onChange});
-  const askNow = (t) => { navigator.clipboard?.writeText(t).catch(() => {}); say('Copied “' + t + '”. Paste it in the chat on the right.'); };
-  const ask = (t) => { if (t) { navigator.clipboard?.writeText(t).catch(() => {}); say('Copied. Paste it in the chat on the right.'); } };
+  // The chat on the right is chat.flisk.si/embed. It takes the business as context, and a question to put in its box.
+  const chatRef = useRef(null);
+  const toChat = (msg) => chatRef.current?.contentWindow?.postMessage(msg, CHAT_ORIGIN);
+  const askNow = (t) => { toChat({type: 'chat:fill', text: t}); say('“' + t + '” is in the chat on the right. Press Send.'); };
+  const ask = (t) => { if (t) askNow(t); };
+  useEffect(() => {
+    if (!d) return undefined;
+    const b = d.business;
+    const context = [`My business: ${b.name}. ${b.one_liner || ''}`, b.north_star ? `I count success as: ${b.north_star}.` : '', b.vision || '',
+      'Jobs so far: ' + (d.work.map((w) => `${w.title} (${w.status})`).join('; ') || 'none') + '.',
+      'I am not technical: answer in plain everyday words, about my business.'].filter(Boolean).join('\n');
+    const send = () => toChat({type: 'chat:context', context, suggestions: SUGGEST.map(([t]) => t)});
+    const on = (e) => { if (e.origin === CHAT_ORIGIN && e.data?.type === 'chat:ready') send(); };
+    addEventListener('message', on);
+    send(); // the chat may already be loaded (after a reload of this business)
+    return () => removeEventListener('message', on);
+  }, [d]);
   useHotkeys([
     {keys: 'mod+k', allowInInputs: true, onPress: () => setPalette((x) => !x)},
     {keys: '/', onPress: () => inputRef.current?.focus?.()},
@@ -467,7 +483,7 @@ function Business({id, onChange, onDeleted, businesses, go}) {
             <tr><td>Visitor count</td><td><Badge label={d.site?.published ? 'On' : 'Ready'} variant={d.site?.published ? 'green' : undefined} /></td></tr>
             {['Taking payments', 'Advertising (Google, Facebook)', 'Posting to Facebook, Instagram, X', 'Sending emails', 'Short link ' + b.name + '.flisk.si'].map((x) => <tr key={x}><td>{x}</td><td><Badge label="Coming soon" /></td></tr>)}
           </tbody></table>
-          <div className="sec-h"><h3>Ideas to ask for</h3><span className="sub">click one, your assistant starts on it</span></div>
+          <div className="sec-h"><h3>Ideas to ask for</h3><span className="sub">click one, it goes into the chat on the right</span></div>
           <ul className="docs ideas-list">{SUGGEST.map(([t, , ex, I]) => <li key={t}><button disabled={busy} onClick={() => askNow(t)}><Icon icon={I} size="sm" /><span><b>{t}</b><em>{ex}</em></span></button></li>)}</ul>
         </section>
         <section className="col">
@@ -483,7 +499,7 @@ function Business({id, onChange, onDeleted, businesses, go}) {
             ? <button className="link" onClick={() => setDoc({title: w.title, body: w.result})}>Read the drafts: {w.title}</button>
             : <Text type="supporting" color="secondary">{w ? 'Say yes to “' + w.title + '” and the drafts appear here. You post them yourself.' : 'Ask for posts and the drafts appear here. You post them yourself.'}</Text>; })()}
         </section>
-        <aside className="board-chat"><iframe className="chat-frame" title="Chat with your assistant" src="https://chat.flisk.si/embed" allow="clipboard-write; microphone" /></aside>
+        <aside className="board-chat"><iframe ref={chatRef} className="chat-frame" title="Chat with your assistant" src={CHAT_ORIGIN + '/embed'} allow="clipboard-write; microphone" /></aside>
       </div>
       <VisitsPanel d={d} />
       <Drawer isOpen={!!doc} onOpenChange={(o) => !o && setDoc(null)} label={doc?.title || 'Document'} side="end" width={640}>
