@@ -3,7 +3,8 @@ export const NAME = /^[a-z][a-z0-9-]{2,30}$/;
 // Names of Flisk products and words people trust. A user app on <name>.flisk.si must never look like one of them.
 export const RESERVED = new Set(('www app api mail email smtp mx ns dns admin root support help security status billing pay payments '
   + 'login auth sso account accounts founder cabinet chat grow fleet host jobs bot gel cilytics analytics traces pages studio '
-  + 'inference ranker citable helpdock labs learn brain roadmap releases demos tools skills website docs blog news flisk polsia').split(' '));
+  + 'inference ranker citable helpdock labs learn brain roadmap releases demos tools skills website docs blog news flisk polsia '
+  + 'games search gardener backtogreen badges cmd practice').split(' '));
 export const KINDS = ['engineering', 'research', 'growth', 'ops'];
 export const SPEND = ['llm', 'ads', 'infra', 'mail'];
 export const DEFAULT_CAPS = { llm: 10, ads: 0, infra: 5, mail: 0 };

@@ -46,6 +46,9 @@ const STATUS = {active: ['success', 'Working'], paused: ['neutral', 'Not started
 // Live pages are at <name>.app.flisk.si; in local dev the same page is at <this host>/s/<name>.
 const siteUrl = (name) => (/\.flisk\.si$/.test(location.hostname) ? 'https://' + name + '.app.flisk.si' : location.origin + '/s/' + name);
 const siteLabel = (name) => siteUrl(name).replace(/^https?:\/\//, '');
+// The short link's state from the server: on, off, taken (the name belongs to another flisk.si site) or error.
+const SHORT = {on: 'online', taken: 'not available for this name', error: 'could not be checked, try again later'};
+const shortNote = (site) => site?.published ? SHORT[site.short] || 'coming soon' : 'goes online with your page';
 const DID = {retry: 'Back in your list', unpublished: 'Taken offline', signup_removed: 'Email removed', created: 'Plan made', approved: 'You said yes', rejected: 'You said no', started: 'Started', stopped: 'Stopped', done: 'Done', failed: 'Did not work', running: 'Working on it', caps: 'Limits changed', settings: 'Details changed', proposed: 'New job suggested', deleted: 'Deleted'};
 
 const KIND_ICON = {engineering: BoltIcon, research: LightBulbIcon, growth: ChartBarIcon, ops: ClipboardDocumentListIcon};
@@ -450,7 +453,7 @@ function Business({id, onChange, onDeleted, businesses, go}) {
           <div className="sec-h"><h3>Your addresses</h3><span className="sub">kept for you</span></div>
           <dl className="nums addr">
             <dt>Web page</dt><dd>{d.site?.published ? <a href={siteUrl(b.name)} target="_blank" rel="noopener">{siteLabel(b.name)}</a> : siteLabel(b.name)} <em>{d.site?.published ? 'online' : 'not online yet'}</em></dd>
-            <dt>Short link</dt><dd>{b.name}.flisk.si <em>coming soon</em></dd>
+            <dt>Short link</dt><dd>{d.site?.short === 'on' ? <a href={'https://' + b.name + '.flisk.si'} target="_blank" rel="noopener">{b.name}.flisk.si</a> : b.name + '.flisk.si'} <em>{shortNote(d.site)}</em></dd>
             <dt>Email</dt><dd>{b.name}@app.flisk.si <em>coming soon</em></dd>
           </dl>
           <div className="sec-h"><h3>Your safety</h3></div>
@@ -481,7 +484,8 @@ function Business({id, onChange, onDeleted, businesses, go}) {
             <tr><td>Your web page</td><td>{d.site?.published ? <Badge label="Online" variant="green" /> : <Badge label="Ready" />}</td></tr>
             <tr><td>Email sign-up list</td><td><Badge label={d.site?.published ? 'On' : 'Ready'} variant={d.site?.published ? 'green' : undefined} /></td></tr>
             <tr><td>Visitor count</td><td><Badge label={d.site?.published ? 'On' : 'Ready'} variant={d.site?.published ? 'green' : undefined} /></td></tr>
-            {['Taking payments', 'Advertising (Google, Facebook)', 'Posting to Facebook, Instagram, X', 'Sending emails', 'Short link ' + b.name + '.flisk.si'].map((x) => <tr key={x}><td>{x}</td><td><Badge label="Coming soon" /></td></tr>)}
+            <tr><td>Short link {b.name}.flisk.si</td><td><Badge label={d.site?.short === 'on' ? 'Online' : d.site?.short === 'taken' ? 'Not available' : d.site?.published && d.site?.short !== 'off' ? 'Not working' : d.site?.published ? 'Coming soon' : 'Ready'} variant={d.site?.short === 'on' ? 'green' : undefined} /></td></tr>
+            {['Taking payments', 'Advertising (Google, Facebook)', 'Posting to Facebook, Instagram, X', 'Sending emails'].map((x) => <tr key={x}><td>{x}</td><td><Badge label="Coming soon" /></td></tr>)}
           </tbody></table>
           <div className="sec-h"><h3>Ideas to ask for</h3><span className="sub">click one, it goes into the chat on the right</span></div>
           <ul className="docs ideas-list">{SUGGEST.map(([t, , ex, I]) => <li key={t}><button disabled={busy} onClick={() => askNow(t)}><Icon icon={I} size="sm" /><span><b>{t}</b><em>{ex}</em></span></button></li>)}</ul>

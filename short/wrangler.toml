@@ -1,0 +1,8 @@
+# flisk-founder-short: the redirect Worker behind owners' short links (<name>.flisk.si -> <name>.app.flisk.si).
+# Deploy by hand: bunx wrangler@4 deploy -c short/wrangler.toml (the user's call).
+# Never add routes or custom domains here: founder adds one custom domain per published page through the Cloudflare API,
+# and `wrangler deploy` with custom domains in this file would replace (delete) all of them.
+name = "flisk-founder-short"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false

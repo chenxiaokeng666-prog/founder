@@ -13,6 +13,8 @@ routes = [
 ]
 
 [vars]
+# Short links (src/shortlink.js) also need the secret CF_API_TOKEN: Account Workers Scripts Edit, Zone flisk.si DNS Edit + Zone Read.
+CF_ACCOUNT_ID = "c915f3c6b9723a048ba92206a8fe62fd"
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 
 [[d1_databases]]

@@ -2,6 +2,7 @@
 // Only a page the owner put online (a finished "Put your web page online" job) is served. Free: it runs in this Worker.
 // Visitors can leave an email ("tell me when it opens"); page views are counted per day, with no cookies and no IP stored.
 import { landingHtml } from './preview.js';
+import { shortHost, syncShortLink } from './shortlink.js';
 
 const MAX_SIGNUPS = 2000;
 const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,190}\.[a-z]{2,24}$/i;
@@ -21,7 +22,8 @@ export async function publish(env, b, now) {
   const d = await env.DB.prepare('SELECT data FROM drafts WHERE business_id = ?').bind(b.id).first();
   if (!d) return { ok: false, result: '', verified: 'There was no web page draft to put online. Nothing changed.' };
   await env.DB.prepare('INSERT INTO sites (business_id, data, published) VALUES (?, ?, ?) ON CONFLICT(business_id) DO UPDATE SET data = excluded.data, published = excluded.published').bind(b.id, d.data, now).run();
-  return { ok: true, result: `Your web page is online at https://${b.name}.app.flisk.si. Visitors can leave their email there.`, verified: 'Online now. You can take it offline at any time.' };
+  const short = await syncShortLink(env, b.name, true);
+  return { ok: true, result: `Your web page is online at https://${b.name}.app.flisk.si${short === 'on' ? ` (short link: ${shortHost(b.name)})` : ''}. Visitors can leave their email there.`, verified: 'Online now. You can take it offline at any time.' };
 }
 
 export async function siteRoute(req, env, url, t, now = Date.now()) {

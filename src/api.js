@@ -1,6 +1,7 @@
 // The cabinet API. Every query is scoped to the signed-in user; another user's business answers 404, never 403.
 import { chat, onboard } from './brain.js';
 import { siteStats } from './site.js';
+import { syncShortLink } from './shortlink.js';
 import { approve, reject, retry, runNow, start, stop } from './lifecycle.js';
 import { audit, caps, own, spent } from './store.js';
 import { checkName, HOLD_MS, KINDS, SPEND, workHash } from './policy.js';
@@ -90,7 +91,10 @@ export async function api(req, env, url, me, now = Date.now()) {
       const log = (await env.DB.prepare('SELECT action, detail, at FROM audit WHERE business_id = ? ORDER BY at DESC LIMIT 100').bind(b.id).all()).results;
       const draft = await env.DB.prepare('SELECT data, offline FROM drafts WHERE business_id = ?').bind(b.id).first();
       const msgs = (await env.DB.prepare('SELECT role, content, at FROM messages WHERE business_id = ? ORDER BY at DESC LIMIT 60').bind(b.id).all()).results.reverse();
-      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, audit: log, revenue: 0, gel: null, site: await siteStats(env, b.id, now),
+      const site = await siteStats(env, b.id, now);
+      // The short link follows the page: this also sets it up for pages that went online before short links existed.
+      site.short = site.published ? await syncShortLink(env, b.name, true) : 'off';
+      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, audit: log, revenue: 0, gel: null, site,
         draft: draft ? { ...JSON.parse(draft.data), offline: Boolean(draft.offline) } : null, messages: msgs });
     }
     if (sub === '/chat' && m === 'POST') {
@@ -142,6 +146,7 @@ export async function api(req, env, url, me, now = Date.now()) {
     }
     if (sub === '/unpublish' && m === 'POST') {
       await env.DB.prepare('DELETE FROM sites WHERE business_id = ?').bind(b.id).run();
+      await syncShortLink(env, b.name, false);
       await audit(env, b.id, me.id, 'unpublished', 'Web page taken offline.', now);
       return json(200, { ok: true });
     }
@@ -159,6 +164,7 @@ export async function api(req, env, url, me, now = Date.now()) {
     }
     if (!sub && m === 'DELETE') {
       if (body.confirm !== b.name) return err(400, 'confirm_name');
+      await syncShortLink(env, b.name, false);
       await env.DB.batch(['work_items', 'meter', 'audit', 'caps', 'drafts', 'messages', 'sites', 'signups', 'visits'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE business_id = ?`).bind(b.id))
         .concat([env.DB.prepare('DELETE FROM businesses WHERE id = ?').bind(b.id),
           env.DB.prepare('INSERT INTO name_holds (name, until) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET until = excluded.until').bind(b.name, now + HOLD_MS)]));
