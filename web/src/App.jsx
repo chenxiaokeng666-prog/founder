@@ -1,5 +1,6 @@
 import {call, money, nJobs, SPEND_LABEL} from './client.js';
 import {useBusiness} from './useBusiness.js';
+import EdgePanel from './EdgePanel.jsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Card} from '@astryxdesign/core/Card';
@@ -226,23 +227,15 @@ function Website({d, big}) {
 
 // Bottom panel: collapsed to a thin bar; drag it up (or click) to see visits as a heatmap, 12 weeks by weekday.
 function VisitsPanel({d}) {
-  const [h, setH] = useState(34), drag = useRef(null);
   const site = d.site || {days: []}, by = Object.fromEntries((site.days || []).map((x) => [x.day, x.n]));
   const max = Math.max(1, ...Object.values(by)), today = new Date(); today.setUTCHours(0, 0, 0, 0);
   const wd = (today.getUTCDay() + 6) % 7, start = today.getTime() - (11 * 7 + wd) * 864e5, weeks = [];
   for (let w = 0; w < 12; w++) weeks.push(Array.from({length: 7}, (_, k) => { const t = start + (w * 7 + k) * 864e5, key = new Date(t).toISOString().slice(0, 10); return {key, n: by[key] || 0, future: t > today.getTime()}; }));
   const best = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
-  const down = (e) => { drag.current = {y: e.clientY, h, moved: false}; e.currentTarget.setPointerCapture(e.pointerId); };
-  const move = (e) => { const g = drag.current; if (!g) return; const dy = g.y - e.clientY; if (Math.abs(dy) > 3) g.moved = true; setH(Math.min(Math.round(innerHeight * 0.6), Math.max(34, g.h + dy))); };
-  const up = () => { const g = drag.current; drag.current = null; if (g && !g.moved) setH((x) => (x > 40 ? 34 : 260)); };
   return (
-    <section className="visits-panel" style={{height: h}} aria-label="Visitors">
-      <div className="vp-bar" role="button" tabIndex={0} aria-expanded={h > 40} onPointerDown={down} onPointerMove={move} onPointerUp={up}
-        onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setH((x) => (x > 40 ? 34 : 260)))}>
-        <span className="vp-grip" /> <b>Visitors</b> <span>{site.visits_week || 0} this week · {site.visits_total || 0} in total · {(site.signups || []).length} left their email</span>
-        <em>{h > 40 ? 'drag down or click to close' : 'drag up or click to see the map'}</em>
-      </div>
-      {h > 40 && <div className="vp-body">
+    <EdgePanel edge="bottom" title="Visitors"
+      summary={`${site.visits_week || 0} this week · ${site.visits_total || 0} in total · ${(site.signups || []).length} left their email`}>
+      <div className="vp-body">
         <div className="heat" role="img" aria-label="Visits per day over the last 12 weeks">
           <div className="heat-days">{['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((x, i) => <span key={i}>{x}</span>)}</div>
           {weeks.map((col, i) => <div key={i} className="heat-col">{col.map((c) => <Tooltip key={c.key} content={`${c.key}: ${c.n} visit${c.n === 1 ? '' : 's'}`}><span className={'cell' + (c.future ? ' future' : '')} style={{'--v': c.n ? 0.2 + 0.8 * c.n / max : 0}} /></Tooltip>)}</div>)}
@@ -252,8 +245,70 @@ function VisitsPanel({d}) {
           <dt>Web page</dt><dd>{site.published ? 'online' : 'not online yet'}</dd>
           <dt>Counted how</dt><dd><em>page opens per day, no cookies, no personal data</em></dd>
         </dl>
-      </div>}
-    </section>
+      </div>
+    </EdgePanel>
+  );
+}
+
+// Top monitor: the money. Spent against each monthly limit, and what is waiting for a yes.
+function FinancePanel({d}) {
+  const spent = Math.max(0, Object.values(d.spent).reduce((a, c) => a + c, 0)), limit = Object.values(d.caps).reduce((a, c) => a + c, 0);
+  const waiting = d.work.filter((w) => w.status === 'proposed'), ask = waiting.reduce((a, w) => a + w.cost_usd, 0);
+  return (
+    <EdgePanel edge="top" title="Finances"
+      summary={`${money(d.revenue || 0)} in · ${money(spent)} spent of ${money(limit)} this month`}>
+      <div className="fin">
+        <div className="fin-nums">
+          <div><small>Money in</small><b>{money(d.revenue || 0)}</b><span>{d.revenue ? 'this month' : 'no sales yet'}</span></div>
+          <div><small>Spent</small><b>{money(spent)}</b><span>of {money(limit)} limit</span></div>
+          <div><small>Waiting for your yes</small><b>{money(ask)}</b><span>{nJobs(waiting.length)}</span></div>
+        </div>
+        <div className="fin-bars">
+          {Object.keys(SPEND_LABEL).map((k) => <div key={k} className="fin-row"><span>{SPEND_LABEL[k]}</span>
+            <ProgressBar value={d.caps[k] ? Math.min(100, Math.round(100 * Math.max(0, d.spent[k] || 0) / d.caps[k])) : 0} label={SPEND_LABEL[k] + ' spending'} />
+            <em>{money(Math.max(0, d.spent[k] || 0))} / {money(d.caps[k] || 0)}</em></div>)}
+        </div>
+      </div>
+    </EdgePanel>
+  );
+}
+
+// Left monitor: what goes INTO the assistant. Every job is a card that moves left to right as you answer it.
+function KanbanPanel({d, act}) {
+  const cols = [['Needs your answer', ['proposed']], ['You said yes', ['approved', 'running']], ['Done', ['done', 'failed']]];
+  const n = (st) => d.work.filter((w) => st.includes(w.status)).length;
+  return (
+    <EdgePanel edge="left" title="Jobs" summary={`${n(['proposed'])} waiting · ${n(['approved', 'running'])} queued · ${n(['done'])} done`}>
+      <div className="kan">
+        {cols.map(([name, st]) => <div key={name} className="kan-col"><h4>{name} <span>{n(st)}</span></h4>
+          {d.work.filter((w) => st.includes(w.status)).sort((x, y) => x.created - y.created).map((w) => (
+            <div key={w.id} className={'kan-card ' + w.status}>
+              <b>{w.title}</b>
+              <span><Icon icon={KIND_ICON[w.kind] || BoltIcon} size="sm" /> {w.kind} · {money(w.cost_usd)}{w.status === 'failed' ? ' · did not work' : w.status === 'running' ? ' · working…' : ''}</span>
+              {w.status === 'proposed' && <HStack gap={2}>
+                <Button label="Yes" size="sm" variant="primary" onClick={() => act('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}, 'You said yes to “' + w.title + '”')} />
+                <Button label="No" size="sm" variant="ghost" onClick={() => act('/api/work/' + w.id + '/reject', 'POST', {}, 'You said no to “' + w.title + '”')} />
+              </HStack>}
+            </div>))}
+        </div>)}
+      </div>
+    </EdgePanel>
+  );
+}
+
+// Right monitor: what comes back OUT. Replies from real people. Social comments need the posting connection, which is not built yet.
+function PeoplePanel({d}) {
+  const mails = (d.site?.signups || []).slice(0, 12);
+  return (
+    <EdgePanel edge="right" title="People" summary={`${(d.site?.signups || []).length} replies · social not connected`}>
+      <div className="ppl">
+        <div className="sec-h"><h3>Left their email</h3><span className="sub">from your web page</span></div>
+        {mails.length ? <table className="tbl"><tbody>{mails.map((x) => <tr key={x.email}><td>{x.email}</td><td><em>{ago(x.at)}</em></td></tr>)}</tbody></table>
+          : <Text type="supporting" color="secondary">Nobody yet. When visitors leave their email on your page, it shows here.</Text>}
+        <div className="sec-h"><h3>Mentions and comments</h3><span className="sub">Facebook, Instagram, X</span></div>
+        <Text type="supporting" color="secondary">Coming soon. Posting and reading comments is not connected yet, so nothing is shown instead of made-up numbers.</Text>
+      </div>
+    </EdgePanel>
   );
 }
 
@@ -429,6 +484,10 @@ function Business({id, onChange, onDeleted, businesses, go}) {
         <DropdownMenu button={{label: 'More', variant: 'ghost', size: 'sm', isIconOnly: true, icon: <Icon icon={EllipsisHorizontalIcon} size="sm" />}} items={menu} alignment="end" />
       </header>
       {/* Live strip: the last things that happened, like a log. Everything here is real and kept. */}
+      <div className="stage">
+      <FinancePanel d={d} />
+      <div className="stage-mid">
+      <KanbanPanel d={d} act={act} />
       <div className="board">
         <section className="col">
           <div className="sec-h"><h3>Your assistant</h3></div>
@@ -505,7 +564,10 @@ function Business({id, onChange, onDeleted, businesses, go}) {
         </section>
         <aside className="board-chat"><iframe ref={chatRef} className="chat-frame" title="Chat with your assistant" src={CHAT_ORIGIN + '/embed'} allow="clipboard-write; microphone" /></aside>
       </div>
+      <PeoplePanel d={d} />
+      </div>
       <VisitsPanel d={d} />
+      </div>
       <Drawer isOpen={!!doc} onOpenChange={(o) => !o && setDoc(null)} label={doc?.title || 'Document'} side="end" width={640}>
         <DrawerHeader title={doc?.title || ''} onOpenChange={(o) => !o && setDoc(null)} hasDivider
           endContent={<Button label="Copy" size="sm" variant="ghost" icon={ic(ClipboardIcon)} onClick={() => { navigator.clipboard?.writeText(doc?.body || ''); say('Copied'); }} />} />
