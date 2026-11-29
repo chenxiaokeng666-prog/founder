@@ -17,6 +17,10 @@ routes = [
 CF_ACCOUNT_ID = "c915f3c6b9723a048ba92206a8fe62fd"
 LOGIN_PUBLIC_KEY = "g_3cGlqaMDf4mM4Bgfv8EO6js7yW_bcSW7cOUpSwLc0"
 
+# Overnight idea: one proposed job per started business (src/nightly.js). It never runs or spends anything.
+[triggers]
+crons = ["0 3 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "founder"

@@ -26,7 +26,7 @@ export async function publish(env, b, now) {
   return { ok: true, result: `Your web page is online at https://${b.name}.app.flisk.si${short === 'on' ? ` (short link: ${shortHost(b.name)})` : ''}. Visitors can leave their email there.`, verified: 'Online now. You can take it offline at any time.' };
 }
 
-export async function siteRoute(req, env, url, t, now = Date.now()) {
+export async function siteRoute(req, env, url, t, now = Date.now(), rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
   const row = await env.DB.prepare('SELECT b.id, b.name, s.data FROM businesses b JOIN sites s ON s.business_id = b.id WHERE b.name = ?').bind(t.name).first();
   if (!row) return page('<!doctype html><meta charset="utf-8"><title>Not here yet</title><p style="font:18px system-ui;text-align:center;margin-top:20vh">This page is not online yet.</p>', 404);
   const data = JSON.parse(row.data), form = `${t.base}/signup`;
@@ -37,12 +37,25 @@ export async function siteRoute(req, env, url, t, now = Date.now()) {
     const email = String(f.get('email') || '').trim().toLowerCase();
     if (!EMAIL.test(email)) return page(landingHtml(row.name, data, { form, note: 'Please check your email address and try again.' }), 400);
     const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM signups WHERE business_id = ?').bind(row.id).first()).n;
-    if (n < MAX_SIGNUPS) await env.DB.prepare('INSERT OR IGNORE INTO signups (business_id, email, at) VALUES (?, ?, ?)').bind(row.id, email, now).run();
+    if (n < MAX_SIGNUPS) {
+      const ins = await env.DB.prepare('INSERT OR IGNORE INTO signups (business_id, email, at) VALUES (?, ?, ?)').bind(row.id, email, now).run();
+      const v = String(f.get('v') || '');
+      // The sign-up counts for the version the person saw, while a test is running.
+      if ((ins.changes ?? ins.meta?.changes) && (v === 'a' || v === 'b')) await env.DB.prepare('UPDATE exp_counts SET signups = signups + 1 WHERE business_id = ? AND variant = ? AND EXISTS (SELECT 1 FROM experiments WHERE business_id = ? AND running = 1)').bind(row.id, v, row.id).run();
+    }
     return Response.redirect(`${url.origin}${t.base || '/'}?thanks=1`, 303);
   }
   if (t.rest !== '/' || req.method !== 'GET') return page('Not found', 404);
   await env.DB.prepare('INSERT INTO visits (business_id, day, n) VALUES (?, ?, 1) ON CONFLICT(business_id, day) DO UPDATE SET n = n + 1').bind(row.id, day(now)).run();
-  return page(landingHtml(row.name, data, { form, note: url.searchParams.get('thanks') ? 'Thank you! We will tell you when we open.' : '' }));
+  // While an A/B test runs, half the visitors get version B. No cookie: the split is random on each open.
+  const ex = await env.DB.prepare('SELECT b_data FROM experiments WHERE business_id = ? AND running = 1').bind(row.id).first();
+  let shown = data, variant = '';
+  if (ex) {
+    variant = rand() < 0.5 ? 'a' : 'b';
+    if (variant === 'b') shown = { ...data, ...JSON.parse(ex.b_data) };
+    await env.DB.prepare('INSERT INTO exp_counts (business_id, variant, visits) VALUES (?, ?, 1) ON CONFLICT(business_id, variant) DO UPDATE SET visits = visits + 1').bind(row.id, variant).run();
+  }
+  return page(landingHtml(row.name, shown, { form, variant, note: url.searchParams.get('thanks') ? 'Thank you! We will tell you when we open.' : '' }));
 }
 
 export async function siteStats(env, bid, now) {
@@ -53,4 +66,46 @@ export async function siteStats(env, bid, now) {
   const signups = (await env.DB.prepare('SELECT email, at FROM signups WHERE business_id = ? ORDER BY at DESC LIMIT 200').bind(bid).all()).results;
   const days = (await env.DB.prepare('SELECT day, n FROM visits WHERE business_id = ? AND day >= ? ORDER BY day').bind(bid, day(now - 83 * 864e5)).all()).results;
   return { published: s?.published || null, visits_week: v?.week || 0, visits_total: all?.total || 0, signups, days };
+}
+
+// The A/B test as the owner sees it: version B's words and the counts for each version.
+export async function experimentStats(env, bid) {
+  const ex = await env.DB.prepare('SELECT b_data, running, started, ended, winner FROM experiments WHERE business_id = ?').bind(bid).first();
+  if (!ex) return null;
+  const rows = (await env.DB.prepare('SELECT variant, visits, signups FROM exp_counts WHERE business_id = ?').bind(bid).all()).results;
+  const one = (v) => { const r = rows.find((x) => x.variant === v); return { visits: r?.visits || 0, signups: r?.signups || 0 }; };
+  return { running: Boolean(ex.running), started: ex.started, ended: ex.ended, winner: ex.winner, b: JSON.parse(ex.b_data), a_counts: one('a'), b_counts: one('b') };
+}
+
+// Start a test: needs a page that is online. Only the headline, sub-line and button of version B are set, as plain text (escaped when shown).
+export async function startExperiment(env, bid, b, now) {
+  const site = await env.DB.prepare('SELECT 1 FROM sites WHERE business_id = ?').bind(bid).first();
+  if (!site) return { http: 409, error: 'page_not_online' };
+  const clip = (v, n) => String(v ?? '').trim().slice(0, n);
+  const bd = { headline: clip(b.headline, 90), sub: clip(b.sub, 200), cta: clip(b.cta, 30) };
+  if (!bd.headline && !bd.sub && !bd.cta) return { http: 400, error: 'variant_empty' };
+  for (const k of Object.keys(bd)) if (!bd[k]) delete bd[k];
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO experiments (business_id, b_data, running, started, ended, winner) VALUES (?, ?, 1, ?, NULL, NULL) ON CONFLICT(business_id) DO UPDATE SET b_data = excluded.b_data, running = 1, started = excluded.started, ended = NULL, winner = NULL').bind(bid, JSON.stringify(bd), now),
+    env.DB.prepare('DELETE FROM exp_counts WHERE business_id = ?').bind(bid),
+    env.DB.prepare("INSERT INTO exp_counts (business_id, variant) VALUES (?, 'a'), (?, 'b')").bind(bid, bid),
+  ]);
+  return { ok: true };
+}
+
+// End the test. Choosing B makes B the page for everyone; choosing A (or nothing) leaves the page as it was.
+export async function endExperiment(env, bid, winner) {
+  const ex = await env.DB.prepare('SELECT b_data FROM experiments WHERE business_id = ? AND running = 1').bind(bid).first();
+  if (!ex) return { http: 409, error: 'no_test' };
+  const w = winner === 'b' ? 'b' : 'a';
+  const stmts = [env.DB.prepare('UPDATE experiments SET running = 0, ended = ?, winner = ? WHERE business_id = ?').bind(Date.now(), w, bid)];
+  if (w === 'b') {
+    const site = await env.DB.prepare('SELECT data FROM sites WHERE business_id = ?').bind(bid).first();
+    if (site) {
+      const merged = JSON.stringify({ ...JSON.parse(site.data), ...JSON.parse(ex.b_data) });
+      stmts.push(env.DB.prepare('UPDATE sites SET data = ? WHERE business_id = ?').bind(merged, bid), env.DB.prepare('UPDATE drafts SET data = ? WHERE business_id = ?').bind(merged, bid));
+    }
+  }
+  await env.DB.batch(stmts);
+  return { ok: true, winner: w };
 }

@@ -25,3 +25,7 @@ CREATE INDEX IF NOT EXISTS messages_business ON messages(business_id, at);
 CREATE TABLE IF NOT EXISTS sites (business_id TEXT PRIMARY KEY, data TEXT NOT NULL, published INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS signups (business_id TEXT NOT NULL, email TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (business_id, email));
 CREATE TABLE IF NOT EXISTS visits (business_id TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (business_id, day));
+-- A/B test of the web page: variant B is a copy of the page with another headline, sub-line and button. Visitors are split 50/50 with no cookie
+-- (one person can see both). Counts are per variant: page opens and sign-ups.
+CREATE TABLE IF NOT EXISTS experiments (business_id TEXT PRIMARY KEY, b_data TEXT NOT NULL, running INTEGER NOT NULL DEFAULT 1, started INTEGER NOT NULL, ended INTEGER, winner TEXT);
+CREATE TABLE IF NOT EXISTS exp_counts (business_id TEXT NOT NULL, variant TEXT NOT NULL, visits INTEGER NOT NULL DEFAULT 0, signups INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (business_id, variant));

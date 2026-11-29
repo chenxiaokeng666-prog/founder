@@ -1,6 +1,6 @@
 // The cabinet API. Every query is scoped to the signed-in user; another user's business answers 404, never 403.
 import { chat, onboard } from './brain.js';
-import { siteStats } from './site.js';
+import { endExperiment, experimentStats, siteStats, startExperiment } from './site.js';
 import { syncShortLink } from './shortlink.js';
 import { approve, reject, retry, runNow, start, stop } from './lifecycle.js';
 import { audit, caps, own, spent } from './store.js';
@@ -94,7 +94,7 @@ export async function api(req, env, url, me, now = Date.now()) {
       const site = await siteStats(env, b.id, now);
       // The short link follows the page: this also sets it up for pages that went online before short links existed.
       site.short = site.published ? await syncShortLink(env, b.name, true) : 'off';
-      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, audit: log, revenue: 0, gel: null, site,
+      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, audit: log, revenue: 0, gel: null, site, experiment: await experimentStats(env, b.id),
         draft: draft ? { ...JSON.parse(draft.data), offline: Boolean(draft.offline) } : null, messages: msgs });
     }
     if (sub === '/chat' && m === 'POST') {
@@ -150,6 +150,16 @@ export async function api(req, env, url, me, now = Date.now()) {
       await audit(env, b.id, me.id, 'unpublished', 'Web page taken offline.', now);
       return json(200, { ok: true });
     }
+    if (sub === '/experiment' && m === 'POST') {
+      const out = await startExperiment(env, b.id, body, now); if (out.error) return reply(out);
+      await audit(env, b.id, me.id, 'experiment', 'A/B test started: half the visitors see version B.', now);
+      return json(200, { experiment: await experimentStats(env, b.id) });
+    }
+    if (sub === '/experiment' && m === 'DELETE') {
+      const out = await endExperiment(env, b.id, body.winner); if (out.error) return reply(out);
+      await audit(env, b.id, me.id, 'experiment', `A/B test ended. ${out.winner === 'b' ? 'Version B is now your page.' : 'Your page stays as it was.'}`, now);
+      return json(200, { experiment: await experimentStats(env, b.id) });
+    }
     if (sub === '/signups' && m === 'DELETE') {
       await env.DB.prepare('DELETE FROM signups WHERE business_id = ? AND email = ?').bind(b.id, str(body.email, 254).toLowerCase()).run();
       await audit(env, b.id, me.id, 'signup_removed', 'One email removed from the list.', now);
@@ -165,7 +175,7 @@ export async function api(req, env, url, me, now = Date.now()) {
     if (!sub && m === 'DELETE') {
       if (body.confirm !== b.name) return err(400, 'confirm_name');
       await syncShortLink(env, b.name, false);
-      await env.DB.batch(['work_items', 'meter', 'audit', 'caps', 'drafts', 'messages', 'sites', 'signups', 'visits'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE business_id = ?`).bind(b.id))
+      await env.DB.batch(['work_items', 'meter', 'audit', 'caps', 'drafts', 'messages', 'sites', 'signups', 'visits', 'experiments', 'exp_counts'].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE business_id = ?`).bind(b.id))
         .concat([env.DB.prepare('DELETE FROM businesses WHERE id = ?').bind(b.id),
           env.DB.prepare('INSERT INTO name_holds (name, until) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET until = excluded.until').bind(b.name, now + HOLD_MS)]));
       return json(200, { deleted: true });

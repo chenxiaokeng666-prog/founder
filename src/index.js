@@ -4,6 +4,7 @@ import { api, json } from './api.js';
 import { landingHtml, PREVIEW_HEADERS } from './preview.js';
 import { APP_CSS_PATH, APP_JS_PATH, appAsset } from './app.js';
 import { siteRoute, siteTarget } from './site.js';
+import { nightly } from './nightly.js';
 
 const CSP = "default-src 'self'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://flisk.sh https://analytics.flisk.si; frame-src 'self' https://chat.flisk.si; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'";
 const SECURE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'cross-origin-opener-policy': 'same-origin', 'content-security-policy': CSP };
@@ -26,6 +27,8 @@ export default {
     });
     return withSecure(res);
   },
+  // Cron: one overnight idea per started business, as a proposal only (see nightly.js).
+  async scheduled(_event, env) { console.log('nightly', JSON.stringify(await nightly(env))); },
 };
 
 async function route(req, env, url, p) {

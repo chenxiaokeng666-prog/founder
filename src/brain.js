@@ -102,3 +102,21 @@ export async function runTask(env, b, w) {
 }
 
 export { SPEND };
+
+// The nightly step: ONE new proposal for the owner to say yes or no to. It never runs or spends anything by itself.
+const NIGHT_SYSTEM = (b, titles) => `You are the AI co-founder of "${b.name}": ${b.one_liner}. North star: ${b.north_star || 'not set'}.
+Jobs so far: ${titles.join('; ') || 'none'}. Suggest the ONE most useful next job, different from those. Plain everyday words for a non-technical owner.
+Never propose paid ads, cold email or posting for the owner. Answer ONLY with JSON: {"kind": "engineering|research|growth|ops", "title": "<=70 chars, verb first", "body": "2 lines: what done looks like", "spend_kind": "llm|infra", "cost_usd": 0.1-2}`;
+const PLAYBOOK = [
+  { kind: 'growth', title: 'Write a short welcome email for new sign-ups', body: 'A friendly note you can send yourself to people who left their email.', spend_kind: 'llm', cost_usd: 0.2 },
+  { kind: 'research', title: 'List 5 questions customers will ask', body: 'With a short plain answer to each, for your page or your staff.', spend_kind: 'llm', cost_usd: 0.3 },
+  { kind: 'ops', title: 'Make a weekly checklist for the next 4 weeks', body: 'Three small things to do each week to grow.', spend_kind: 'llm', cost_usd: 0.2 },
+  { kind: 'growth', title: 'Suggest two other headlines to test on your page', body: 'So you can run an A/B test and see which gets more sign-ups.', spend_kind: 'llm', cost_usd: 0.2 },
+  { kind: 'research', title: 'Find 3 local places to tell about you', body: 'Ideas of where to be mentioned, written for you to approach yourself.', spend_kind: 'llm', cost_usd: 0.3 },
+];
+export async function nextJob(env, b, titles) {
+  const ans = await ask(env, [{ role: 'system', content: NIGHT_SYSTEM(b, titles.slice(0, 20)) }, { role: 'user', content: 'What is the next job?' }], { maxTokens: 300 });
+  const t = ans ? cleanTask(firstJson(ans.text)) : null;
+  if (t && !titles.includes(t.title)) return t;
+  return PLAYBOOK.find((p) => !titles.includes(p.title)) || null;
+}
