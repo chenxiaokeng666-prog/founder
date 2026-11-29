@@ -265,7 +265,7 @@ function FinancePanel({d}) {
         </div>
         <div className="fin-bars">
           {Object.keys(SPEND_LABEL).map((k) => <div key={k} className="fin-row"><span>{SPEND_LABEL[k]}</span>
-            <ProgressBar value={d.caps[k] ? Math.min(100, Math.round(100 * Math.max(0, d.spent[k] || 0) / d.caps[k])) : 0} label={SPEND_LABEL[k] + ' spending'} />
+            <ProgressBar value={d.caps[k] ? Math.min(100, Math.round(100 * Math.max(0, d.spent[k] || 0) / d.caps[k])) : 0} label={SPEND_LABEL[k] + ' spending'} isLabelHidden />
             <em>{money(Math.max(0, d.spent[k] || 0))} / {money(d.caps[k] || 0)}</em></div>)}
         </div>
       </div>
