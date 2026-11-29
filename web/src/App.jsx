@@ -12,6 +12,9 @@ import {Text, Heading} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
+import {Grid} from '@astryxdesign/core/Grid';
+import {Table} from '@astryxdesign/core/Table';
+import {MoreMenu} from '@astryxdesign/core/MoreMenu';
 import {StatusDot} from '@astryxdesign/core/StatusDot';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Markdown} from '@astryxdesign/core/Markdown';
@@ -32,7 +35,7 @@ import {
   ArrowDownTrayIcon, ArrowRightIcon, ArrowUpIcon, BanknotesIcon, BoltIcon, BuildingStorefrontIcon, ChartBarIcon, ChatBubbleLeftRightIcon, CheckCircleIcon,
   CheckIcon, ClipboardDocumentListIcon, ClockIcon, EnvelopeIcon, ExclamationTriangleIcon, GlobeAltIcon, LightBulbIcon, LockClosedIcon, PlayIcon,
   PlusIcon, ShieldCheckIcon, SparklesIcon, StopIcon, TrashIcon, XMarkIcon, EllipsisHorizontalIcon, MagnifyingGlassIcon, PencilSquareIcon,
-  ClipboardIcon, ChatBubbleOvalLeftIcon, ArrowsPointingOutIcon, InformationCircleIcon,
+  ClipboardIcon, InboxIcon, ChatBubbleOvalLeftIcon, ArrowsPointingOutIcon, InformationCircleIcon,
 } from '@heroicons/react/24/outline';
 
 // founder.flisk.si cabinet. Founder drafts and proposes; the owner approves every task and every dollar.
@@ -250,64 +253,65 @@ function VisitsPanel({d}) {
   );
 }
 
-// Top monitor: the money. Spent against each monthly limit, and what is waiting for a yes.
+// Top monitor: the money. Astryx Grid of Cards, each with a ProgressBar, like the Astryx dashboard template.
 function FinancePanel({d}) {
   const spent = Math.max(0, Object.values(d.spent).reduce((a, c) => a + c, 0)), limit = Object.values(d.caps).reduce((a, c) => a + c, 0);
   const waiting = d.work.filter((w) => w.status === 'proposed'), ask = waiting.reduce((a, w) => a + w.cost_usd, 0);
+  const tile = (label, value, note, bar) => <Card key={label}><VStack gap={1}>
+    <Text type="supporting" color="secondary">{label}</Text><Heading level={2} accessibilityLevel={3}>{value}</Heading>
+    {bar === undefined ? <Text type="supporting" color="secondary">{note}</Text> : <ProgressBar label={label} isLabelHidden value={bar} hasValueLabel={false} />}
+    {bar !== undefined && <Text type="supporting" color="secondary">{note}</Text>}
+  </VStack></Card>;
   return (
-    <EdgePanel edge="top" title="Finances"
-      summary={`${money(d.revenue || 0)} in · ${money(spent)} spent of ${money(limit)} this month`}>
-      <div className="fin">
-        <div className="fin-nums">
-          <div><small>Money in</small><b>{money(d.revenue || 0)}</b><span>{d.revenue ? 'this month' : 'no sales yet'}</span></div>
-          <div><small>Spent</small><b>{money(spent)}</b><span>of {money(limit)} limit</span></div>
-          <div><small>Waiting for your yes</small><b>{money(ask)}</b><span>{nJobs(waiting.length)}</span></div>
-        </div>
-        <div className="fin-bars">
-          {Object.keys(SPEND_LABEL).map((k) => <div key={k} className="fin-row"><span>{SPEND_LABEL[k]}</span>
-            <ProgressBar value={d.caps[k] ? Math.min(100, Math.round(100 * Math.max(0, d.spent[k] || 0) / d.caps[k])) : 0} label={SPEND_LABEL[k] + ' spending'} isLabelHidden />
-            <em>{money(Math.max(0, d.spent[k] || 0))} / {money(d.caps[k] || 0)}</em></div>)}
-        </div>
-      </div>
+    <EdgePanel edge="top" title="Finances" summary={`${money(d.revenue || 0)} in · ${money(spent)} spent of ${money(limit)} this month`}>
+      <div style={{padding: 12}}><Grid columns={{minWidth: 200}} gap={3}>
+        {tile('Money in', money(d.revenue || 0), d.revenue ? 'this month' : 'no sales yet')}
+        {tile('Waiting for your yes', money(ask), nJobs(waiting.length))}
+        {tile('Spent in total', money(spent), `of ${money(limit)} limit`, limit ? Math.min(100, Math.round(100 * spent / limit)) : 0)}
+        {Object.keys(SPEND_LABEL).map((k) => { const sp = Math.max(0, d.spent[k] || 0), cap = d.caps[k] || 0;
+          return tile(SPEND_LABEL[k], money(sp), `of ${money(cap)} limit`, cap ? Math.min(100, Math.round(100 * sp / cap)) : 0); })}
+      </Grid></div>
     </EdgePanel>
   );
 }
 
-// Left monitor: what goes INTO the assistant. Every job is a card that moves left to right as you answer it.
+// Left monitor: what goes INTO the assistant. The Astryx kanban template: muted Card lanes, StatusDot headers, cards with a MoreMenu to move them.
+const LANES = [['Needs your answer', 'warning', ['proposed'], InboxIcon], ['You said yes', 'accent', ['approved', 'running'], PlayIcon], ['Done', 'success', ['done', 'failed'], CheckCircleIcon]];
 function KanbanPanel({d, act}) {
-  const cols = [['Needs your answer', ['proposed']], ['You said yes', ['approved', 'running']], ['Done', ['done', 'failed']]];
+  const yes = (w) => act('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}, 'You said yes to “' + w.title + '”');
+  const no = (w) => act('/api/work/' + w.id + '/reject', 'POST', {}, 'You said no to “' + w.title + '”');
   const n = (st) => d.work.filter((w) => st.includes(w.status)).length;
   return (
     <EdgePanel edge="left" title="Jobs" summary={`${n(['proposed'])} waiting · ${n(['approved', 'running'])} queued · ${n(['done'])} done`}>
-      <div className="kan">
-        {cols.map(([name, st]) => <div key={name} className="kan-col"><h4>{name} <span>{n(st)}</span></h4>
-          {d.work.filter((w) => st.includes(w.status)).sort((x, y) => x.created - y.created).map((w) => (
-            <div key={w.id} className={'kan-card ' + w.status}>
-              <b>{w.title}</b>
-              <span><Icon icon={KIND_ICON[w.kind] || BoltIcon} size="sm" /> {w.kind} · {money(w.cost_usd)}{w.status === 'failed' ? ' · did not work' : w.status === 'running' ? ' · working…' : ''}</span>
-              {w.status === 'proposed' && <HStack gap={2}>
-                <Button label="Yes" size="sm" variant="primary" onClick={() => act('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}, 'You said yes to “' + w.title + '”')} />
-                <Button label="No" size="sm" variant="ghost" onClick={() => act('/api/work/' + w.id + '/reject', 'POST', {}, 'You said no to “' + w.title + '”')} />
-              </HStack>}
-            </div>))}
-        </div>)}
-      </div>
+      <VStack gap={3} style={{padding: 12}}>
+        {LANES.map(([name, variant, st, I]) => { const items = d.work.filter((w) => st.includes(w.status)).sort((x, y) => x.created - y.created);
+          return <Card key={name} variant="muted" padding={2}><VStack gap={2}>
+            <HStack hAlign="between" vAlign="center"><HStack gap={2} vAlign="center"><StatusDot variant={variant} label={name} /><Heading level={4} accessibilityLevel={2}>{name}</Heading></HStack><Text type="supporting" color="secondary" hasTabularNumbers>{items.length}</Text></HStack>
+            {items.length === 0 && <EmptyState isCompact icon={<Icon icon={I} size="lg" color="secondary" />} title="Nothing here" />}
+            {items.map((w) => <Card key={w.id} padding={3}><VStack gap={2}>
+              <HStack hAlign="between" vAlign="start"><HStack gap={1} wrap="wrap"><Badge label={w.kind} /><Badge label={money(w.cost_usd)} />{w.status === 'failed' && <Badge label="Did not work" variant="red" />}{w.status === 'running' && <Badge label="Working…" variant="blue" />}</HStack>
+                {w.status === 'proposed' && <MoreMenu label="Job actions" size="sm" items={[{label: 'Yes, do this', onClick: () => yes(w)}, {label: 'No, skip it', onClick: () => no(w)}]} />}</HStack>
+              <Heading level={4} accessibilityLevel={3}>{w.title}</Heading>
+              {w.status === 'proposed' && <HStack gap={2}><Button label="Yes" size="sm" variant="primary" onClick={() => yes(w)} /><Button label="No" size="sm" variant="ghost" onClick={() => no(w)} /></HStack>}
+            </VStack></Card>)}
+          </VStack></Card>; })}
+      </VStack>
     </EdgePanel>
   );
 }
 
-// Right monitor: what comes back OUT. Replies from real people. Social comments need the posting connection, which is not built yet.
+// Right monitor: what comes back OUT. Replies from real people in an Astryx Table. Social comments need the posting connection, which is not built yet.
 function PeoplePanel({d}) {
   const mails = (d.site?.signups || []).slice(0, 12);
   return (
     <EdgePanel edge="right" title="People" summary={`${(d.site?.signups || []).length} replies · social not connected`}>
-      <div className="ppl">
-        <div className="sec-h"><h3>Left their email</h3><span className="sub">from your web page</span></div>
-        {mails.length ? <table className="tbl"><tbody>{mails.map((x) => <tr key={x.email}><td>{x.email}</td><td><em>{ago(x.at)}</em></td></tr>)}</tbody></table>
-          : <Text type="supporting" color="secondary">Nobody yet. When visitors leave their email on your page, it shows here.</Text>}
-        <div className="sec-h"><h3>Mentions and comments</h3><span className="sub">Facebook, Instagram, X</span></div>
-        <Text type="supporting" color="secondary">Coming soon. Posting and reading comments is not connected yet, so nothing is shown instead of made-up numbers.</Text>
-      </div>
+      <VStack gap={3} style={{padding: 12}}>
+        <Heading level={4} accessibilityLevel={2}>Left their email</Heading>
+        {mails.length ? <Table data={mails} idKey="email" columns={[{key: 'email', header: 'Email'}, {key: 'at', header: 'When', renderCell: (x) => ago(x.at)}]} />
+          : <EmptyState isCompact icon={<Icon icon={EnvelopeIcon} size="lg" color="secondary" />} title="Nobody yet" description="When visitors leave their email on your page, it shows here." />}
+        <Heading level={4} accessibilityLevel={2}>Mentions and comments</Heading>
+        <EmptyState isCompact icon={<Icon icon={ChatBubbleLeftRightIcon} size="lg" color="secondary" />} title="Coming soon" description="Facebook, Instagram and X are not connected yet, so nothing is shown instead of made-up comments." />
+      </VStack>
     </EdgePanel>
   );
 }
