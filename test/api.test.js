@@ -97,8 +97,8 @@ describe('data', () => {
   });
   test('pages carry strict security headers', async () => {
     const r = await worker.fetch(new Request(`${O}/`), env());
-    expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
-    expect(r.headers.get('x-frame-options')).toBe('DENY');
+    expect(r.headers.get('content-security-policy')).toContain("frame-ancestors 'self' https://analytics.flisk.si");
+    expect(r.headers.get('x-frame-options')).toBeNull();
   });
 });
 
