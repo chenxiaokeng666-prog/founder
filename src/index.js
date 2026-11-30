@@ -10,7 +10,7 @@ const CSP = "default-src 'self'; script-src 'self' https://flisk.si https://flis
 const SECURE = { 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'cross-origin-opener-policy': 'same-origin', 'content-security-policy': CSP };
 const withSecure = (res) => { const out = new Response(res.body, res); for (const [k, v] of Object.entries(SECURE)) if (!out.headers.has(k)) out.headers.set(k, v); return out; };
 
-export const shell = (signedIn) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+export const shell = (signedIn) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script defer data-domain="founder.flisk.si" src="https://flisk.sh/a.js"></script>
 <title>Founder · Flisk</title><meta name="description" content="A private cabinet that runs a small app business. Nothing spends, sends or ships without your approval.">
 <meta name="robots" content="${signedIn ? 'noindex, nofollow' : 'index, follow'}"><link rel="stylesheet" href="${APP_CSS_PATH}"></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Founder" data-icon="founder" data-accent="#2563eb" data-siblings="Grow,Chat,Fleet" defer></script>
@@ -49,7 +49,7 @@ async function route(req, env, url, p) {
     if (p !== '/' && !me) return new Response(null, { status: 302, headers: { location: '/auth/start' } });
     return html(shell(Boolean(me)));
   }
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found · Founder</title>
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script defer data-domain="founder.flisk.si" src="https://flisk.sh/a.js"></script><title>Page not found · Founder</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:18px/1.5 system-ui,sans-serif;background:#f6efe7;color:#4a2c16;text-align:center}a{color:#8a4b1c;font-weight:600}</style></head>
 <body><main><h1 style="font-size:28px">This page does not exist</h1><p>The link may be old or mistyped.</p><p><a href="/">Go to the Founder home page</a></p></main></body></html>`, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8' } });
 }
