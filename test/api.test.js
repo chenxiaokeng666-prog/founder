@@ -206,3 +206,22 @@ describe('app.flisk.si', () => {
     expect(r.headers.get('location')).toBe('https://founder.flisk.si/');
   });
 });
+
+describe('names under app.flisk.si that ship owns', () => {
+  const at = (host) => new Request(`https://${host}/`);
+  test('a name that is not one of our pages is handed to ship, and its answer is returned untouched', async () => {
+    const e = { ...env(), SHIP: { fetch: async () => new Response('from ship', { status: 200, headers: { 'x-from': 'ship' } }) } };
+    const r = await worker.fetch(at('hello-octo.app.flisk.si'), e);
+    expect(await r.text()).toBe('from ship');
+    expect(r.headers.get('content-security-policy')).toBeNull();
+  });
+  test('ship saying 404 falls back to our own "not online yet" page', async () => {
+    const e = { ...env(), SHIP: { fetch: async () => new Response('nope', { status: 404 }) } };
+    const r = await worker.fetch(at('hello-octo.app.flisk.si'), e);
+    expect(r.status).toBe(404);
+    expect(await r.text()).toContain('not online yet');
+  });
+  test('without the binding nothing changes', async () => {
+    expect((await worker.fetch(at('hello-octo.app.flisk.si'), env())).status).toBe(404);
+  });
+});

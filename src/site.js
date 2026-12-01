@@ -26,6 +26,11 @@ export async function publish(env, b, now) {
   return { ok: true, result: `Your web page is online at https://${b.name}.app.flisk.si${short === 'on' ? ` (short link: ${shortHost(b.name)})` : ''}. Visitors can leave their email there.`, verified: 'Online now. You can take it offline at any time.' };
 }
 
+// True when a published page of ours has this name (ours wins over anything deployed with ship).
+export async function hasSite(env, name) {
+  return Boolean(await env.DB.prepare('SELECT 1 AS x FROM businesses b JOIN sites s ON s.business_id = b.id WHERE b.name = ?').bind(name).first());
+}
+
 export async function siteRoute(req, env, url, t, now = Date.now(), rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32) {
   const row = await env.DB.prepare('SELECT b.id, b.name, s.data FROM businesses b JOIN sites s ON s.business_id = b.id WHERE b.name = ?').bind(t.name).first();
   if (!row) return page('<!doctype html><meta charset="utf-8"><title>Not here yet</title><p style="font:18px system-ui;text-align:center;margin-top:20vh">This page is not online yet.</p>', 404);

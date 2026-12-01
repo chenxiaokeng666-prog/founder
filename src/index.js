@@ -3,7 +3,7 @@ import { authRoute, session } from './auth.js';
 import { api, json } from './api.js';
 import { landingHtml, PREVIEW_HEADERS } from './preview.js';
 import { APP_CSS_PATH, APP_JS_PATH, appAsset } from './app.js';
-import { siteRoute, siteTarget } from './site.js';
+import { hasSite, siteRoute, siteTarget } from './site.js';
 import { nightly } from './nightly.js';
 
 const CSP = "default-src 'self'; script-src 'self' https://flisk.si https://flisk.sh; style-src 'self' 'unsafe-inline' https://flisk.si https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://flisk.si; connect-src 'self' https://flisk.si https://flisk.sh https://analytics.flisk.si; frame-src 'self' https://chat.flisk.si; form-action 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'self' https://analytics.flisk.si";
@@ -20,6 +20,13 @@ const html = (body) => new Response(body, { headers: { 'content-type': 'text/htm
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
+    // A name under app.flisk.si that is not one of our published pages may be a site deployed with ship.flisk.si.
+    // Ship answers for it as it is (no cabinet headers); a 404 from ship falls back to our own "not online yet" page.
+    const host = url.hostname.match(/^([a-z0-9-]{3,40})\.app\.flisk\.si$/);
+    if (host && env.SHIP && !(await hasSite(env, host[1]).catch(() => true))) {
+      const shipped = await env.SHIP.fetch(req).catch(() => null);
+      if (shipped && shipped.status !== 404) return shipped;
+    }
     const res = await route(req, env, url, p).catch((e) => {
       // Logged so `wrangler tail` shows why; the visitor only gets a plain error. No request data (cookies, bodies) is logged.
       console.error('server_error', req.method, p, e?.stack || String(e));

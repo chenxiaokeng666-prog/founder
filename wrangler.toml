@@ -33,6 +33,12 @@ binding = "AI"
 binding = "INFERENCE"
 service = "flisk-inference"
 
+# Sites deployed with ship.flisk.si live at <repo>-<owner>.app.flisk.si. This Worker owns the wildcard route, so a name that
+# is not one of our published pages is handed to ship, which proxies it to the pod.
+[[services]]
+binding = "SHIP"
+service = "flisk-ship"
+
 # Owners' public web pages at <name>.app.flisk.si are served by this Worker (src/site.js) through the wildcard route above.
 # It needs the proxied wildcard DNS record *.app.flisk.si (A 192.0.2.1, added 2026-11-28) and the app.flisk.si custom domain
 # above for its certificate. The same page is also at https://founder.flisk.si/s/<name>.
