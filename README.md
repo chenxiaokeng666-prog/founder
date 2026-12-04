@@ -36,4 +36,4 @@ bun run dev                              # http://localhost:8799 (INFERENCE_KEY=
 
 ## Deploy (the owner's call)
 
-Create the D1 database `founder`, put its id in `wrangler.toml`, apply `schema.sql`, set `SESSION_SECRET`, then `bunx wrangler@4 deploy`. Add `https://founder.flisk.si` to login.flisk.si's allowed origins.
+Create the D1 database `founder`, put its id in `wrangler.toml`, set `SESSION_SECRET`, then run `bun run deploy`. It applies `schema.sql` to the remote database first (`bun run db:apply`, safe to repeat: every statement is `IF NOT EXISTS`) and then runs `bunx wrangler@4 deploy`. Do not deploy with `wrangler deploy` alone: a table added since the last deploy would be missing and its pages would answer 500. Add `https://founder.flisk.si` to login.flisk.si's allowed origins.
