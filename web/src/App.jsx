@@ -45,7 +45,6 @@ const ic = (I) => <Icon icon={I} size="sm" />;
 const plain = (t) => String(t || '').replace(/\s*\(up to [^)]*\)/, '');
 const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const path = () => location.pathname.replace(/\/+$/, '');
-const CHAT_ORIGIN = 'https://chat.flisk.si';
 const STATUS = {active: ['success', 'Working'], paused: ['neutral', 'Not started'], stopped: ['error', 'Stopped']};
 // What each logged action means, in plain words.
 // Live pages are at <name>.app.flisk.si; in local dev the same page is at <this host>/s/<name>.
@@ -60,6 +59,7 @@ const KIND_ICON = {engineering: BoltIcon, research: LightBulbIcon, growth: Chart
 
 // ---------- signed out ----------
 function Landing() {
+  const signinFailed = typeof location !== 'undefined' && new URLSearchParams(location.search).get('signin') === 'failed';
   const steps = [
     [LightBulbIcon, '1. Tell us about your business', 'A sentence is enough, like “a family pizzeria near the station”. You get a plan, a simple web page and the first jobs.'],
     [ShieldCheckIcon, '2. Say yes or no', 'Every job shows what it costs. Nothing is done, paid, sent or put online until you say yes.'],
@@ -73,6 +73,7 @@ function Landing() {
           <Badge label="Free to try" variant="blue" icon={ic(SparklesIcon)} />
           <h1>A helper for your business that always asks first</h1>
           <Text color="secondary">For restaurants, cafés, shops and new ideas. It writes a plan, makes a simple web page and does only the jobs you say yes to. You stay in charge of every step and every dollar.</Text>
+          {signinFailed && <Banner status="error" title="Sign-in did not finish" description="GitHub sent you back without a session, so nothing was changed. Press Sign in to start again. If it keeps happening, ask us on Discord." />}
           <Button label="Sign in to start" variant="primary" size="lg" href="/auth/start" icon={ic(ArrowRightIcon)} />
           <Text type="supporting" color="secondary">For now you sign in with a free GitHub account. Signing in with your email is coming soon.</Text>
           <HStack gap={2} wrap="wrap" hAlign="center">{trust.map((t) => <Badge key={t} label={t} icon={ic(CheckIcon)} />)}</HStack>
@@ -451,23 +452,10 @@ function Business({id, onChange, onDeleted, businesses, go}) {
   const [text, setText] = useState(''), [adding, setAdding] = useState(false), [doc, setDoc] = useState(null), inputRef = useRef(null), toast = useToast();
   const say = (body) => toast({body, autoHideDuration: 4000});
   const {d, busy, load, loadStatus, loadError, run, act, start, stop, approve, yesAll: yesAllOf, setCap} = useBusiness(id, {say, onChange});
-  // The chat on the right is chat.flisk.si/embed. It takes the business as context, and a question to put in its box.
-  const chatRef = useRef(null);
-  const toChat = (msg) => chatRef.current?.contentWindow?.postMessage(msg, CHAT_ORIGIN);
-  const askNow = (t) => { toChat({type: 'chat:fill', text: t}); say('“' + t + '” is in the chat on the right. Press Send.'); };
-  const ask = (t) => { if (t) askNow(t); };
-  useEffect(() => {
-    if (!d) return undefined;
-    const b = d.business;
-    const context = [`My business: ${b.name}. ${b.one_liner || ''}`, b.north_star ? `I count success as: ${b.north_star}.` : '', b.vision || '',
-      'Jobs so far: ' + (d.work.map((w) => `${w.title} (${w.status})`).join('; ') || 'none') + '.',
-      'I am not technical: answer in plain everyday words, about my business.'].filter(Boolean).join('\n');
-    const send = () => toChat({type: 'chat:context', context, suggestions: SUGGEST.map(([t]) => t)});
-    const on = (e) => { if (e.origin === CHAT_ORIGIN && e.data?.type === 'chat:ready') send(); };
-    addEventListener('message', on);
-    send(); // the chat may already be loaded (after a reload of this business)
-    return () => removeEventListener('message', on);
-  }, [d]);
+  // The chat on the right is Founder's own: a request becomes proposed jobs through its own API,
+  // so nothing depends on another site being open or on a postMessage contract that no longer exists.
+  const askNow = (t) => { if (t) setText(t); inputRef.current?.focus?.(); if (t) say('“' + t + '” is in the chat on the right. Press Send.'); };
+  const ask = (t) => { if (t) askNow(t); else askNow(''); };
   useHotkeys([
     {keys: 'mod+k', allowInInputs: true, onPress: () => setPalette((x) => !x)},
     {keys: '/', onPress: () => inputRef.current?.focus?.()},
@@ -627,7 +615,7 @@ function Business({id, onChange, onDeleted, businesses, go}) {
             ? <button className="link" onClick={() => setDoc({title: w.title, body: w.result})}>Read the drafts: {w.title}</button>
             : <Text type="supporting" color="secondary">{w ? 'Say yes to “' + w.title + '” and the drafts appear here. You post them yourself.' : 'Ask for posts and the drafts appear here. You post them yourself.'}</Text>; })()}
         </section>
-        <aside className="board-chat"><iframe ref={chatRef} className="chat-frame" title="Chat with your assistant" src={CHAT_ORIGIN + '/embed'} allow="clipboard-write; microphone" /></aside>
+        <aside className="board-chat"><Chat d={d} reload={load} text={text} setText={setText} inputRef={inputRef} /></aside>
       </div>
       <PeoplePanel d={d} />
       </div>
