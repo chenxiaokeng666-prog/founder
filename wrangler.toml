@@ -1,5 +1,5 @@
 # founder.flisk.si: the private cabinet. Deploy by hand: bunx wrangler@4 deploy (the user's call).
-# Secrets: SESSION_SECRET, INFERENCE_KEY (inference.flisk.si fallback). Model: Workers AI first.
+# Secrets: SESSION_SECRET, INFERENCE_KEY (inference.flisk.si fallback). Models: inference only.
 # Secret: SESSION_SECRET (wrangler secret put SESSION_SECRET). Rotating it signs everyone out, nothing else.
 name = "flisk-founder"
 main = "src/index.js"
@@ -25,9 +25,6 @@ crons = ["0 3 * * *"]
 binding = "DB"
 database_name = "founder"
 database_id = "cf12568d-9ba8-4b12-9690-ad66b7ba8545"
-
-[ai]
-binding = "AI"
 
 [[services]]
 binding = "INFERENCE"

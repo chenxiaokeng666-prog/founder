@@ -1,15 +1,8 @@
-// One way to ask a model: Workers AI first (env.AI), then inference.flisk.si (service binding or fetch with INFERENCE_KEY).
+// One way to ask a model: inference.flisk.si only (INFERENCE service binding, else fetch with INFERENCE_KEY).
 // Returns { text, model } or null when no model is reachable. Callers then fall back to an offline draft and say so.
-export const FAST_MODEL = '@cf/meta/llama-3.1-8b-instruct-fast';
 export const FLISK_MODEL = 'flisk-wolf-chat';
 
 export async function ask(env, messages, { maxTokens = 900, temperature = 0.6 } = {}) {
-  if (env.AI) {
-    try {
-      const r = await env.AI.run(FAST_MODEL, { messages, max_tokens: maxTokens, temperature });
-      if (r?.response) return { text: r.response, model: FAST_MODEL };
-    } catch { /* daily allowance used up or model down: try the next one */ }
-  }
   if (env.INFERENCE_KEY) {
     const call = env.INFERENCE ? (u, o) => env.INFERENCE.fetch(u, o) : fetch;
     try {

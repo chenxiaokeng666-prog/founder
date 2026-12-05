@@ -97,7 +97,7 @@ export async function runTask(env, b, w) {
   const ans = await ask(env, [{ role: 'system', content: RUN_SYSTEM(b) }, { role: 'user', content: `${w.title}\n\n${w.body}` }], { maxTokens: 700 });
   if (!ans) {
     // Say which case it is: no AI set up on this server (fix the setup) or set up but unreachable right now (try again later).
-    const configured = Boolean(env.AI || env.INFERENCE_KEY);
+    const configured = Boolean(env.INFERENCE_KEY);
     return { ok: false, result: '', verified: configured
       ? 'Not done: the assistant is not reachable right now. Try again in a few minutes. Nothing was spent.'
       : 'Not done: no AI is set up on this server. Set INFERENCE_KEY (a key from inference.flisk.si, see scripts/dev.mjs for local dev), then try again. Nothing was spent.' };

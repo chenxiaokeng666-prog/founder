@@ -5,9 +5,9 @@ import { firstJson } from '../src/model.js';
 import { suggestName } from '../src/brain.js';
 
 const O = 'http://localhost';
-// A fake Workers AI that answers with whatever `reply(messages)` returns.
-const fakeAI = (reply) => ({ run: async (_m, { messages }) => ({ response: reply(messages) }) });
-const env = (ai) => ({ DB: d1(), SESSION_SECRET: 's', DEV_LOGIN: '1', ...(ai ? { AI: ai } : {}) });
+// A fake inference service that answers with whatever `reply(messages)` returns (a throw makes it unreachable).
+const fakeAI = (reply) => ({ fetch: async (_u, o) => new Response(JSON.stringify({ choices: [{ message: { content: reply(JSON.parse(o.body).messages) } }] }), { headers: { 'content-type': 'application/json' } }) });
+const env = (ai) => ({ DB: d1(), SESSION_SECRET: 's', DEV_LOGIN: '1', ...(ai ? { INFERENCE: ai, INFERENCE_KEY: 'k' } : {}) });
 async function signIn(e, login = 'alice') {
   const r = await worker.fetch(new Request(`${O}/auth/dev?login=${login}`), e);
   return r.headers.getSetCookie().find((c) => c.startsWith('fdr_s=')).split(';')[0];
