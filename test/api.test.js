@@ -91,6 +91,8 @@ describe('data', () => {
     const { e, a, id } = await setup();
     const ex = await (await req(e, a, `/api/businesses/${id}/export`)).json();
     expect(ex.format).toBe('founder-export.v1'); expect(ex.audit.length).toBeGreaterThan(0);
+    // Every table that delete clears is in the export: the chat, the page draft and the other rows the README promises.
+    for (const k of ['messages', 'draft', 'site', 'experiments', 'experiment_counts']) expect(Array.isArray(ex[k])).toBe(true);
     expect((await req(e, a, `/api/businesses/${id}`, 'DELETE', { confirm: 'nope' })).status).toBe(400);
     expect((await req(e, a, `/api/businesses/${id}`, 'DELETE', { confirm: 'acme' })).status).toBe(200);
     expect(e.DB.raw.query('SELECT COUNT(*) c FROM audit').get().c).toBe(0);
@@ -242,5 +244,19 @@ describe('long input is refused, not cut', () => {
     const { e, a, id } = await setup();
     const chat = await req(e, a, `/api/businesses/${id}/chat`, 'POST', { text: 'z'.repeat(1000) });
     expect(chat.status).toBe(200);
+  });
+});
+
+describe('business numbers are real, not placeholders', () => {
+  test('job totals count every job, and revenue is null when not tracked', async () => {
+    const { e, a, id } = await setup();
+    const now = Date.now();
+    for (let i = 0; i < 120; i++) {
+      await e.DB.prepare('INSERT INTO work_items (id, business_id, kind, title, body, spend_kind, cost_usd, status, hash, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(`w${i}`, id, 'research', `t${i}`, '', 'llm', 0, i < 30 ? 'done' : 'proposed', 'h', now + i).run();
+    }
+    const d = await (await req(e, a, `/api/businesses/${id}`)).json();
+    expect(d.jobs).toEqual({ total: 120, done: 30 });
+    expect(d.revenue).toBeNull();
   });
 });

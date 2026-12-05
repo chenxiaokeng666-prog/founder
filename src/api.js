@@ -96,7 +96,9 @@ export async function api(req, env, url, me, now = Date.now()) {
       const site = await siteStats(env, b.id, now);
       // The short link follows the page: this also sets it up for pages that went online before short links existed.
       site.short = site.published ? await syncShortLink(env, b.name, true) : 'off';
-      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, audit: log, revenue: 0, gel: null, site, experiment: await experimentStats(env, b.id),
+      // Real totals across all jobs (the list above is only the 100 newest). Revenue is not tracked yet, so it is null, never a fake 0.
+      const jobs = await env.DB.prepare("SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END), 0) AS done FROM work_items WHERE business_id = ?").bind(b.id).first();
+      return json(200, { business: b, caps: await caps(env, b.id), spent: await spent(env, b.id, now), work, jobs: { total: jobs.total, done: jobs.done }, audit: log, revenue: null, site, experiment: await experimentStats(env, b.id),
         draft: draft ? { ...JSON.parse(draft.data), offline: Boolean(draft.offline) } : null, messages: msgs });
     }
     if (sub === '/chat' && m === 'POST') {
@@ -172,7 +174,11 @@ export async function api(req, env, url, me, now = Date.now()) {
       const all = async (sql) => (await env.DB.prepare(sql).bind(b.id).all()).results;
       const data = { format: 'founder-export.v1', exported: new Date(now).toISOString(), business: b, caps: await all('SELECT kind, monthly_usd FROM caps WHERE business_id = ?'),
         work: await all('SELECT * FROM work_items WHERE business_id = ?'), meter: await all('SELECT * FROM meter WHERE business_id = ?'), audit: await all('SELECT * FROM audit WHERE business_id = ?'),
-        signups: await all('SELECT email, at FROM signups WHERE business_id = ?'), visits: await all('SELECT day, n FROM visits WHERE business_id = ?') };
+        signups: await all('SELECT email, at FROM signups WHERE business_id = ?'), visits: await all('SELECT day, n FROM visits WHERE business_id = ?'),
+        // Everything delete removes is exported too, so "Download my data" really is everything.
+        messages: await all('SELECT role, content, at FROM messages WHERE business_id = ?'), draft: await all('SELECT data, offline, updated FROM drafts WHERE business_id = ?'),
+        site: await all('SELECT data, published FROM sites WHERE business_id = ?'), experiments: await all('SELECT b_data, running, started, ended, winner FROM experiments WHERE business_id = ?'),
+        experiment_counts: await all('SELECT variant, visits, signups FROM exp_counts WHERE business_id = ?') };
       return json(200, data, { 'content-disposition': `attachment; filename="${b.name}-export.json"` });
     }
     if (!sub && m === 'DELETE') {

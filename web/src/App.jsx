@@ -1,4 +1,4 @@
-import {call, money, nJobs, SPEND_LABEL} from './client.js';
+import {call, money, moneyIn, nJobs, SPEND_LABEL} from './client.js';
 import {useBusiness} from './useBusiness.js';
 import EdgePanel from './EdgePanel.jsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -306,11 +306,11 @@ function FinancePanel({d}) {
     {bar !== undefined && <Text type="supporting" color="secondary">{note}</Text>}
   </VStack></Card>;
   return (
-    <EdgePanel edge="top" title="Finances" summary={`${money(d.revenue || 0)} in · ${money(spent)} spent of ${money(limit)} this month`}>
+    <EdgePanel edge="top" title="Finances" summary={`${moneyIn(d)} · ${money(spent)} spent of ${money(limit)} this month`}>
       <div style={{padding: 12}}><VStack gap={3}>
       <Report d={d} />
       <Grid columns={{minWidth: 200}} gap={3}>
-        {tile('Money in', money(d.revenue || 0), d.revenue ? 'this month' : 'no sales yet')}
+        {tile('Money in', d.revenue == null ? 'Not tracked' : money(d.revenue), d.revenue == null ? 'not tracked yet' : d.revenue ? 'this month' : 'no sales yet')}
         {tile('Waiting for your yes', money(ask), nJobs(waiting.length))}
         {tile('Spent in total', money(spent), `of ${money(limit)} limit`, limit ? Math.min(100, Math.round(100 * spent / limit)) : 0)}
         {Object.keys(SPEND_LABEL).map((k) => { const sp = Math.max(0, d.spent[k] || 0), cap = d.caps[k] || 0;
@@ -476,7 +476,7 @@ function Business({id, onChange, onDeleted, businesses, go}) {
   const b = d.business, working = b.status === 'active' && d.work.some((w) => w.status === 'approved' || w.status === 'running');
   // Started but nothing queued: it is on and waiting for the next yes, not working.
   const [dot, label] = b.status === 'active' && !working ? ['neutral', 'Ready'] : STATUS[b.status] || STATUS.paused;
-  const waiting = d.work.filter((w) => w.status === 'proposed'), done = d.work.filter((w) => w.status === 'done').length, failed = d.work.filter((w) => w.status === 'failed').length;
+  const waiting = d.work.filter((w) => w.status === 'proposed'), done = d.jobs?.done ?? d.work.filter((w) => w.status === 'done').length, total = d.jobs?.total ?? d.work.length, failed = d.work.filter((w) => w.status === 'failed').length;
   const spent = Math.max(0, Object.values(d.spent).reduce((x, c) => x + c, 0)), limit = Object.values(d.caps).reduce((x, c) => x + c, 0);
   const yesAll = () => yesAllOf(waiting);
   const copyAddr = () => { navigator.clipboard?.writeText(siteUrl(b.name)); say('Address copied'); };
@@ -547,21 +547,21 @@ function Business({id, onChange, onDeleted, businesses, go}) {
           <div className="agent">
             <pre className="face">{working ? '( ^ ‿ ^ )' : b.status === 'stopped' ? '( - _ - )' : '( o ‿ o )'}</pre>
             <div><b>{working ? 'Working' : b.status === 'active' ? 'Ready' : b.status === 'stopped' ? 'Stopped' : 'Waiting for you'}</b>
-              <Text type="supporting" color="secondary">{working ? 'Doing the jobs you said yes to. Press STOP at the top to halt it.' : b.status === 'active' ? 'New jobs you say yes to start right away.' : `${done} of ${nJobs(d.work.length)} done so far.`}</Text></div>
+              <Text type="supporting" color="secondary">{working ? 'Doing the jobs you said yes to. Press STOP at the top to halt it.' : b.status === 'active' ? 'New jobs you say yes to start right away.' : `${done} of ${nJobs(total)} done so far.`}</Text></div>
           </div>
           <div className="sec-h"><h3>Business</h3><button className="link" onClick={() => setDrawer('details')}>Change</button></div>
           <dl className="nums">
             <dt>Your goal</dt><dd>{b.north_star || 'not set'}</dd>
-            <dt>Jobs done</dt><dd>{done} <em>of {d.work.length}</em></dd>
-            <dt>Money in</dt><dd>$0 <em>no sales yet</em></dd>
+            <dt>Jobs done</dt><dd>{done} <em>of {total}</em></dd>
+            <dt>Money in</dt><dd>{d.revenue == null ? 'not tracked yet' : money(d.revenue)}</dd>
           </dl>
           <div className="sec-h"><h3>Monthly limits</h3><span className="sub">it can never spend more</span><button className="link" onClick={() => setDrawer('details')}>Change</button></div>
           <table className="tbl"><thead><tr><th>For</th><th>Limit</th><th>Spent</th><th>Left</th></tr></thead>
             <tbody>{Object.keys(SPEND_LABEL).map((k) => <tr key={k}><td>{SPEND_LABEL[k]}</td><td>{d.caps[k] ? money(d.caps[k]) : 'off'}</td><td>{money(Math.max(0, d.spent[k]))}</td><td>{money(Math.max(0, d.caps[k] - Math.max(0, d.spent[k])))}</td></tr>)}</tbody></table>
           {/* From the businesses diagrams: scorecard verdict (keep / change / stop / grow), given addresses, guardrails. */}
           <div className="sec-h"><h3>How it is going</h3><span className="sub">checked after each batch of jobs</span></div>
-          <div className="verdict"><b>{done === 0 ? 'Too early to tell' : 'Keep going'}</b>
-            <Text type="supporting" color="secondary">{done === 0 ? 'After the first jobs, you get one clear answer: keep going, change course, grow, or stop.' : 'No sales yet, so the advice is to keep going. You will see "grow" once customers come.'}</Text></div>
+          <div className="verdict"><b>{done === 0 ? 'Too early to tell' : 'No verdict yet'}</b>
+            <Text type="supporting" color="secondary">{done === 0 ? 'After the first jobs, you get one clear answer: keep going, change course, grow, or stop.' : 'Sales are not tracked yet, so no keep, change, grow or stop call is made.'}</Text></div>
           <div className="sec-h"><h3>Your addresses</h3><span className="sub">kept for you</span></div>
           <dl className="nums addr">
             <dt>Web page</dt><dd>{d.site?.published ? <a href={siteUrl(b.name)} target="_blank" rel="noopener">{siteLabel(b.name)}</a> : siteLabel(b.name)} <em>{d.site?.published ? 'online' : 'not online yet'}</em></dd>
