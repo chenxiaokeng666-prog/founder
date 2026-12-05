@@ -1,7 +1,7 @@
 // The founder brain: turns an idea into a company draft, answers chat about the business, and does approved tasks.
 // Everything it makes is a proposal or a draft. Model output is data: clamped, typed, and never run or served as HTML.
 import { ask, firstJson } from './model.js';
-import { SPEND } from './policy.js';
+import { PUBLISH_KIND, PUBLISH_TASK, SPEND } from './policy.js';
 import { cleanTask, interpretChat, s } from './reply.js';
 
 export { parsePlainChat, toText } from './reply.js';
@@ -68,7 +68,7 @@ export function offlineOnboard(idea, name = suggestName(idea)) {
     tasks: [
       { kind: 'research', title: 'Describe your best customers', body: 'Who they are, when they come, and where they hear about places like yours.', spend_kind: 'llm', cost_usd: 0.5 },
       { kind: 'research', title: 'Look at 4 places people compare you with', body: 'Their prices, what guests praise and complain about, and what makes you different.', spend_kind: 'llm', cost_usd: 0.5 },
-      { kind: 'engineering', title: 'Put your web page online', body: 'Your page goes online with a form where people can leave their email.', spend_kind: 'infra', cost_usd: 1 },
+      PUBLISH_TASK,
       { kind: 'growth', title: 'Write 3 posts for Facebook and Instagram', body: 'Only written for you. You read them and post them yourself.', spend_kind: 'llm', cost_usd: 0.3 },
       { kind: 'ops', title: 'Choose your first prices', body: 'A simple price list to start with, and why. Nothing is charged.', spend_kind: 'llm', cost_usd: 0.2 },
     ],
@@ -82,11 +82,16 @@ You cannot spend, send, post or deploy anything: you can only PROPOSE a task, wh
 Answer ONLY with JSON: {"reply": "your answer, under 120 words", "propose": null or {"kind": "engineering|research|growth|ops", "title": "...", "body": "...", "spend_kind": "llm|infra", "cost_usd": 0.1-3}}
 ${SAFETY}`;
 
+// The owner asking to put the page online (or back online). Only this request, made by the owner, turns a chat proposal into the publish kind.
+const PUBLISH_ASK = /^(please |can you |could you |pls )?(put|publish)\b.*\b(page|website)\b/i;
+
 export async function chat(env, b, tasks, history, text) {
+  const publishAsk = PUBLISH_ASK.test(s(text, 200));
+  const asPublish = (p) => (publishAsk && p ? { ...p, kind: PUBLISH_KIND } : p);
   const msgs = [{ role: 'system', content: CHAT_SYSTEM(b, tasks) }, ...history.slice(-10).map((m) => ({ role: m.role, content: m.content })), { role: 'user', content: s(text, 1000) }];
   const ans = await ask(env, msgs, { maxTokens: 500 });
   const said = interpretChat(ans?.text);
-  if (said) return { ...said, offline: false };
+  if (said) return { ...said, propose: asPublish(said.propose), offline: false };
   // Offline: the one useful thing without a model is turning the request into a proposed task.
   // "publish" and "put ... online" are how an owner asks to put the page back online after taking it offline.
   const want = /^(please |can you |could you |pls )?(add|build|make|write|create|research|find|draft|fix|set up|plan|check|list|suggest|prepare|publish|put\b.*\bonline)\b/i.test(s(text, 200));
@@ -95,7 +100,7 @@ export async function chat(env, b, tasks, history, text) {
   return {
     offline: true,
     reply: want ? 'I wrote that down as a new job. Say yes to it in your job list when you are ready.' : 'I cannot answer questions right now. Tell me a job instead, like “write a summer menu”, and I will add it for you to say yes to.',
-    propose: want ? cleanTask({ kind, title: cap(s(text, 90).replace(/^((please|pls) )?((can|could|would) you )?(please )?/i, '').replace(/[?.!]+$/, '')), body: 'You asked for this in the chat.', spend_kind: 'llm', cost_usd: 0.5 }) : null,
+    propose: want ? asPublish(cleanTask({ kind, title: cap(s(text, 90).replace(/^((please|pls) )?((can|could|would) you )?(please )?/i, '').replace(/[?.!]+$/, '')), body: 'You asked for this in the chat.', spend_kind: 'llm', cost_usd: 0.5 })) : null,
   };
 }
 

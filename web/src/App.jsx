@@ -55,7 +55,7 @@ const SHORT = {on: 'online', taken: 'not available for this name', error: 'could
 const shortNote = (site) => site?.published ? SHORT[site.short] || 'coming soon' : 'goes online with your page';
 const DID = {retry: 'Back in your list', unpublished: 'Taken offline', signup_removed: 'Email removed', created: 'Plan made', approved: 'You said yes', rejected: 'You said no', started: 'Started', stopped: 'Stopped', done: 'Done', failed: 'Did not work', running: 'Working on it', caps: 'Limits changed', settings: 'Details changed', proposed: 'New job suggested', deleted: 'Deleted'};
 
-const KIND_ICON = {engineering: BoltIcon, research: LightBulbIcon, growth: ChartBarIcon, ops: ClipboardDocumentListIcon};
+const KIND_ICON = {engineering: BoltIcon, publish: BoltIcon, research: LightBulbIcon, growth: ChartBarIcon, ops: ClipboardDocumentListIcon};
 
 // ---------- signed out ----------
 function Landing() {
@@ -326,6 +326,7 @@ function FinancePanel({d}) {
 // Left monitor: what goes INTO the assistant. The Astryx kanban template: muted Card lanes, StatusDot headers, cards with a MoreMenu to move them.
 // Each kind of job is done by a role, like a small team: the Jobs lanes can be filtered by it.
 const ROLE = {engineering: 'Builder', research: 'Researcher', growth: 'Growth', ops: 'Operations'};
+const JOB_ROLE = {...ROLE, publish: 'Builder'};
 const LANES = [['Needs your answer', 'warning', ['proposed'], InboxIcon], ['You said yes', 'accent', ['approved', 'running'], PlayIcon], ['Done', 'success', ['done', 'failed'], CheckCircleIcon]];
 function KanbanPanel({d, act}) {
   const [role, setRole] = useState('all');
@@ -342,7 +343,7 @@ function KanbanPanel({d, act}) {
             <HStack hAlign="between" vAlign="center"><HStack gap={2} vAlign="center"><StatusDot variant={variant} label={name} /><Heading level={4} accessibilityLevel={2}>{name}</Heading></HStack><Text type="supporting" color="secondary" hasTabularNumbers>{items.length}</Text></HStack>
             {items.length === 0 && <EmptyState isCompact icon={<Icon icon={I} size="lg" color="secondary" />} title="Nothing here" />}
             {items.map((w) => <Card key={w.id} padding={3}><VStack gap={2}>
-              <HStack hAlign="between" vAlign="start"><HStack gap={1} wrap="wrap"><Badge label={ROLE[w.kind] || w.kind} /><Badge label={money(w.cost_usd)} />{w.source === 'night' && <Badge label="Overnight idea" variant="blue" />}{w.status === 'failed' && <Badge label="Did not work" variant="red" />}{w.status === 'running' && <Badge label="Working…" variant="blue" />}</HStack>
+              <HStack hAlign="between" vAlign="start"><HStack gap={1} wrap="wrap"><Badge label={JOB_ROLE[w.kind] || w.kind} /><Badge label={money(w.cost_usd)} />{w.source === 'night' && <Badge label="Overnight idea" variant="blue" />}{w.status === 'failed' && <Badge label="Did not work" variant="red" />}{w.status === 'running' && <Badge label="Working…" variant="blue" />}</HStack>
                 {w.status === 'proposed' && <MoreMenu label="Job actions" size="sm" items={[{label: 'Yes, do this', onClick: () => yes(w)}, {label: 'No, skip it', onClick: () => no(w)}]} />}</HStack>
               <Heading level={4} accessibilityLevel={3}>{w.title}</Heading>
               {w.status === 'proposed' && <HStack gap={2}><Button label="Yes" size="sm" variant="primary" onClick={() => yes(w)} /><Button label="No" size="sm" variant="ghost" onClick={() => no(w)} /></HStack>}

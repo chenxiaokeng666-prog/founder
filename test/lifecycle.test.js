@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { d1 } from './d1.js';
-import { approve, reject, start, stop } from '../src/lifecycle.js';
-import { fitsCap, workHash } from '../src/policy.js';
+import { approve, reject, runApproved, start, stop } from '../src/lifecycle.js';
+import { fitsCap, PUBLISH_KIND, workHash } from '../src/policy.js';
 import { caps, spent } from '../src/store.js';
 
 async function world(north_star = 'Customers') {
@@ -90,4 +90,30 @@ test('start with nothing queued says so', async () => {
   const s = await start(env, { id: 'u1' }, { id: 'b2', north_star: 'Customers' }, now);
   expect(s.ran).toBe(0);
   expect(s.note).toContain('Nothing is waiting');
+});
+
+describe('only an explicit publish job puts the page online', () => {
+  // A business with a web page draft and one approved job of the given kind and title.
+  async function approvedJob(kind, title) {
+    const env = { DB: d1() }, me = { id: 'u1' }, now = Date.now();
+    await env.DB.prepare('INSERT INTO businesses (id, user_id, name, one_liner, north_star, status, created) VALUES (?, ?, ?, ?, ?, ?, ?)').bind('b1', 'u1', 'acme', 'x', 'Customers', 'active', now).run();
+    await env.DB.prepare('INSERT INTO drafts (business_id, data, offline, updated) VALUES (?, ?, 1, ?)').bind('b1', JSON.stringify({ brand: 'Acme', headline: 'Hello' }), now).run();
+    const w = { id: 'w1', business_id: 'b1', kind, title, body: '', spend_kind: 'infra', cost_usd: 1 };
+    w.hash = await workHash(w);
+    await env.DB.prepare('INSERT INTO work_items (id, business_id, kind, title, body, spend_kind, cost_usd, status, hash, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(w.id, 'b1', kind, title, '', 'infra', 1, 'approved', w.hash, now).run();
+    return { env, me, now };
+  }
+  const sites = async (env) => (await env.DB.prepare('SELECT COUNT(*) AS n FROM sites').first()).n;
+
+  test('a job titled "Publish the summer menu" that is not the publish kind creates no site', async () => {
+    const { env, me, now } = await approvedJob('engineering', 'Publish the summer menu');
+    const out = await runApproved(env, me, 'w1', now);
+    expect(out.status).not.toBe('done');
+    expect(await sites(env)).toBe(0);
+  });
+  test('the explicit publish job still puts the page online', async () => {
+    const { env, me, now } = await approvedJob(PUBLISH_KIND, 'Put your web page online');
+    expect((await runApproved(env, me, 'w1', now)).status).toBe('done');
+    expect(await sites(env)).toBe(1);
+  });
 });

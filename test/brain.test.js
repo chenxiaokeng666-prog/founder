@@ -84,12 +84,26 @@ describe('chat', () => {
     expect(mail.kind).toBe('growth'); expect(mail.title).toBe('Write a short launch email to my first users');
     expect((await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'how are we doing?' })).json()).proposed).toBe(null);
   });
-  test('offline chat turns "put my page online" into an engineering job the publish step recognises', async () => {
+  test('offline chat turns "put my page online" into the explicit publish job', async () => {
     const e = env(), c = await signIn(e);
     const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
     const put = (await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'Put my web page online' })).json()).proposed;
-    expect(put.kind).toBe('engineering'); expect(put.title).toBe('Put my web page online');
-    expect(put.title).toMatch(/web page online|publish/i);
+    expect(put.kind).toBe('publish'); expect(put.title).toBe('Put my web page online');
+  });
+  test('a title that says "publish" is not a publish job, from chat or from the API', async () => {
+    const e = env(), c = await signIn(e);
+    const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
+    const menu = (await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'Publish the summer menu' })).json()).proposed;
+    expect(menu.kind).not.toBe('publish');
+    const api = await req(e, c, `/api/businesses/${id}/work`, 'POST', { kind: 'publish', title: 'Publish the summer menu', cost_usd: 1, spend_kind: 'infra' });
+    expect(api.status).toBe(400);
+    expect((await api.json()).error).toBe('work_invalid');
+  });
+  test('the offline plan proposes exactly one publish job', () => {
+    const plan = offlineOnboard('dog walking in Utrecht');
+    const pubs = plan.tasks.filter((t) => t.kind === 'publish');
+    expect(pubs.map((t) => t.title)).toEqual(['Put your web page online']);
+    expect(plan.tasks.some((t) => t.kind === 'engineering' && /publish/i.test(t.title))).toBe(false);
   });
 });
 
