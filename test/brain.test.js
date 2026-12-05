@@ -109,6 +109,29 @@ describe('running tasks', () => {
     expect((await (await req(e, c, `/api/work/${w.id}/approve`, 'POST', { hash: w.hash })).json()).status).toBe('approved');
     expect((await req(e, c, `/api/work/${w.id}/run`, 'POST', {})).status).toBe(409);
   });
+  test('with no AI key a job says what to set, not a generic failure', async () => {
+    const e = env(), c = await signIn(e);
+    const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
+    await req(e, c, `/api/businesses/${id}/start`, 'POST', {});
+    const w = (await (await req(e, c, `/api/businesses/${id}`)).json()).work.find((x) => x.kind === 'research');
+    expect((await (await req(e, c, `/api/work/${w.id}/approve`, 'POST', { hash: w.hash })).json()).status).toBe('failed');
+    const failed = (await (await req(e, c, `/api/businesses/${id}`)).json()).work.find((x) => x.id === w.id);
+    expect(failed.status).toBe('failed');
+    expect(failed.verified).toContain('INFERENCE_KEY');
+    expect(failed.verified).toContain('Nothing was spent');
+    expect(failed.verified).not.toContain('not connected');
+  });
+  test('with an AI that is set up but unreachable, the job says to try later', async () => {
+    const e = env(fakeAI(() => { throw new Error('down'); })), c = await signIn(e);
+    const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
+    await req(e, c, `/api/businesses/${id}/start`, 'POST', {});
+    const w = (await (await req(e, c, `/api/businesses/${id}`)).json()).work.find((x) => x.kind === 'research');
+    await req(e, c, `/api/work/${w.id}/approve`, 'POST', { hash: w.hash });
+    const failed = (await (await req(e, c, `/api/businesses/${id}`)).json()).work.find((x) => x.id === w.id);
+    expect(failed.status).toBe('failed');
+    expect(failed.verified).toContain('not reachable');
+    expect(failed.verified).not.toContain('INFERENCE_KEY');
+  });
 });
 
 describe('helpers', () => {
