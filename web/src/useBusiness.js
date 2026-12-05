@@ -74,7 +74,15 @@ export function useBusiness(id, {say, onChange}) {
     start: () => act(base + '/start', 'POST', {}, 'Started'),
     stop: () => act(base + '/stop', 'POST', {}, 'Stopped. Nothing else will happen.'),
     approve: (w) => act('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}, 'You said yes'),
-    yesAll: (waiting) => run(async () => { for (const w of waiting) await call('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}); }, `You said yes to ${nJobs(waiting.length)}`),
+    // Stops at the first refusal, and says how many were already approved before it, so the owner knows what went through.
+    yesAll: (waiting) => run(async () => {
+      let done = 0;
+      for (const w of waiting) {
+        try { await call('/api/work/' + w.id + '/approve', 'POST', {hash: w.hash}); done += 1; } catch (x) {
+          throw new Error(done ? `You said yes to ${nJobs(done)} of ${nJobs(waiting.length)}. The rest did not go through: ${x.message}` : x.message);
+        }
+      }
+    }, `You said yes to ${nJobs(waiting.length)}`),
     setCap: (k, v) => act(base + '/caps', 'PUT', {...d.caps, [k]: v}, `${SPEND_LABEL[k]} limit is now ${money(v)} a month`),
   };
 }
