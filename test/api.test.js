@@ -154,6 +154,21 @@ describe('web page online', () => {
     await req(e, a, `/api/businesses/${id}`, 'DELETE', { confirm: 'bakery' });
     expect((await req(e, a, `/api/businesses/${id}`)).status).toBe(404);
   });
+  test('after taking it offline, asking the assistant to publish again puts it back online', async () => {
+    const { e, a, id, w } = await online();
+    await req(e, a, `/api/work/${w.id}/approve`, 'POST', { hash: w.hash });
+    await req(e, a, `/api/businesses/${id}/unpublish`, 'POST', {});
+    expect((await worker.fetch(new Request(`${O}/s/bakery`), e)).status).toBe(404);
+    const chat = await (await req(e, a, `/api/businesses/${id}/chat`, 'POST', { text: 'Publish my web page again' })).json();
+    expect(chat.proposed.title).toBe('Publish my web page again');
+    expect((await (await req(e, a, `/api/work/${chat.proposed.id}/approve`, 'POST', { hash: chat.proposed.hash })).json()).status).toBe('done');
+    expect((await worker.fetch(new Request(`${O}/s/bakery`), e)).status).toBe(200);
+    // Taken offline again, then asked in plain words: "put my page online" must publish too, not run as a plain task.
+    await req(e, a, `/api/businesses/${id}/unpublish`, 'POST', {});
+    const again = await (await req(e, a, `/api/businesses/${id}/chat`, 'POST', { text: 'Please put my page online' })).json();
+    expect((await (await req(e, a, `/api/work/${again.proposed.id}/approve`, 'POST', { hash: again.proposed.hash })).json()).status).toBe('done');
+    expect((await worker.fetch(new Request(`${O}/s/bakery`), e)).status).toBe(200);
+  });
 });
 
 describe('chosen names', () => {

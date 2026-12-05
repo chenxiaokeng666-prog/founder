@@ -14,7 +14,7 @@ export async function runApproved(env, me, wid, now) {
   if (!(claim.changes ?? claim.meta?.changes)) return { status: 'already_running_or_done' };
   const w = await env.DB.prepare('SELECT * FROM work_items WHERE id = ?').bind(wid).first();
   const b = await env.DB.prepare('SELECT * FROM businesses WHERE id = ?').bind(w.business_id).first();
-  const goesOnline = w.kind === 'engineering' && /web page online|publish/i.test(w.title);
+  const goesOnline = w.kind === 'engineering' && /page online|publish/i.test(w.title);
   const out = await (goesOnline ? publish(env, b, now) : runTask(env, b, w)).catch(() => ({ ok: false, result: '', verified: 'Failed with an error. Nothing was spent.' }));
   const t = Math.max(Date.now(), now + 1);
   // The reservation is released and replaced by what was really spent: the free models cost $0.
