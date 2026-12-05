@@ -316,6 +316,14 @@ html,body{color-scheme:light;background:#f6efe7}
 .board-chat .chat-in{padding:10px}
 .try{display:grid;gap:4px;margin-top:4px}.try small{font-size:12px;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
 .try button{all:unset;cursor:pointer;font-size:15px;color:var(--color-text-accent,inherit);padding:3px 0}.try button:hover{text-decoration:underline}
+/* Hit areas: on phone widths (max-width 760px) every control is at least 40x40 CSS px. Buttons and fields grow; small links keep their look and get an invisible ::after that widens the target. */
+.topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}
+@media (max-width:760px){
+  .astryx-button{min-width:40px;min-height:40px}
+  select,.astryx-text-input input{min-height:40px}
+  .task-title{min-height:40px}
+  .topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-12px -13px}
+}
 @media (max-width:1500px){.board{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 360px}.board .col:nth-child(3){display:none}}
 @media (max-width:1100px){
   .app-main:has(.work){overflow:auto}.work{height:auto}
@@ -675,6 +683,14 @@ html,body{color-scheme:light;background:#f6efe7}
 .board-chat .chat-in{padding:10px}
 .try{display:grid;gap:4px;margin-top:4px}.try small{font-size:12px;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
 .try button{all:unset;cursor:pointer;font-size:15px;color:var(--color-text-accent,inherit);padding:3px 0}.try button:hover{text-decoration:underline}
+/* Hit areas: on phone widths (max-width 760px) every control is at least 40x40 CSS px. Buttons and fields grow; small links keep their look and get an invisible ::after that widens the target. */
+.topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}
+@media (max-width:760px){
+  .astryx-button{min-width:40px;min-height:40px}
+  select,.astryx-text-input input{min-height:40px}
+  .task-title{min-height:40px}
+  .topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-12px -13px}
+}
 @media (max-width:1500px){.board{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 360px}.board .col:nth-child(3){display:none}}
 @media (max-width:1100px){
   .app-main:has(.work){overflow:auto}.work{height:auto}

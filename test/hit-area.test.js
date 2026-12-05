@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'bun:test';
+
+// WCAG 2.5.5: on phone widths (max-width 760px) every control is at least 40x40 CSS px. Buttons and fields grow;
+// small links and the icon-only topbar button keep their look and widen their target with an invisible ::after.
+// The ::after only reaches past the element when the element is positioned and does not clip it with overflow.
+const cssText = async () => (await Bun.file(new URL('../web/src/app.css', import.meta.url)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
+const phoneRules = (css) => [...css.matchAll(/@media \(max-width:760px\)\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
+const POSITIONED = '.topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}';
+
+describe('touch hit areas in the web app', () => {
+  test('buttons and fields are at least 40px on phone widths', async () => {
+    const phone = phoneRules(await cssText());
+    expect(phone).toMatch(/\.astryx-button\{[^}]*min-width:40px[^}]*min-height:40px/);
+    expect(phone).toMatch(/select,\.astryx-text-input input\{[^}]*min-height:40px/);
+  });
+
+  test('small links and the icon-only topbar button widen their target to 40x40 on phone widths', async () => {
+    const css = await cssText();
+    const ext = phoneRules(css).match(/\.topbar-link::after,[^{]*\{content:"";position:absolute;inset:-(\d+)px -(\d+)px\}/);
+    expect(ext).not.toBeNull();
+    const v = Number(ext[1]);
+    const h = Number(ext[2]);
+    // The 16px icon-only topbar button is the smallest target: 16 + 2 x v must reach 40 tall, 16 + 2 x h 40 wide.
+    expect(16 + 2 * v).toBeGreaterThanOrEqual(40);
+    expect(16 + 2 * h).toBeGreaterThanOrEqual(40);
+    expect(css).toContain(POSITIONED);
+  });
+
+  test('the new rules are in both copies of app.css', async () => {
+    const css = await cssText();
+    // app.css holds two copies of its rules; a rule changed in one must be changed in the other.
+    expect(css.split(POSITIONED).length - 1).toBe(2);
+    expect(css.split('@media (max-width:760px){\n  .astryx-button{min-width:40px;min-height:40px}').length - 1).toBe(2);
+  });
+});
