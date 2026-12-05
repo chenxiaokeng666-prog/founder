@@ -34,3 +34,6 @@ export async function call(path, method = 'GET', body) {
 }
 export const nJobs = (n) => n + (n === 1 ? ' job' : ' jobs');
 export const SPEND_LABEL = {llm: 'Assistant', ads: 'Advertising', infra: 'Web page', mail: 'Emails'};
+// Shown under a web page draft made without a model (no INFERENCE_KEY), so the owner knows the text is a fixed template.
+export const OFFLINE_DRAFT_NOTE = 'Offline draft: no AI model was reachable, so this text is a fixed template from your idea. Read it and change it before you put the page online.';
+export const draftNote = (draft) => (draft?.offline ? OFFLINE_DRAFT_NOTE : '');

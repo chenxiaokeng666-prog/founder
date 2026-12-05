@@ -1,4 +1,4 @@
-import {call, money, moneyIn, nJobs, SPEND_LABEL} from './client.js';
+import {call, draftNote, money, moneyIn, nJobs, SPEND_LABEL} from './client.js';
 import {useBusiness} from './useBusiness.js';
 import EdgePanel from './EdgePanel.jsx';
 import {useCallback, useEffect, useRef, useState} from 'react';
@@ -225,8 +225,11 @@ function Website({d, big}) {
   useEffect(() => { fetch('/app/b/' + b.id + '/preview').then((r) => (r.ok ? r.text() : '')).then(setHtml).catch(() => setHtml('')); }, [b.id, d.draft?.headline]);
   if (!d.draft) return <div className="browser empty"><Text color="secondary">No web page yet.</Text></div>;
   return (
+    <>
     <div className={'browser' + (big ? ' big' : '')}><div className="browser-bar"><span /><span /><span /><em>{siteLabel(b.name)}</em><b>{d.site?.published ? 'Online' : 'Draft · not online yet'}</b></div>
       <iframe title={'Web page draft for ' + b.name} srcDoc={html} sandbox="" referrerPolicy="no-referrer" /></div>
+      {draftNote(d.draft) && <Text type="supporting" color="secondary">{draftNote(d.draft)}</Text>}
+    </>
   );
 }
 
