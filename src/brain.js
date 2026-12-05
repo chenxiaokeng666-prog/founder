@@ -34,11 +34,14 @@ You help the owner of a small business (new or existing). From what the owner wr
 "landing": {"headline": "<=70 chars", "sub": "<=160 chars", "bullets": ["3 concrete benefits"], "cta": "<=24 chars"},
 "tasks": [5 items {"kind": "engineering|research|growth|ops", "title": "<=70 chars, verb first, everyday words", "body": "2 lines: what done looks like", "spend_kind": "llm|infra", "cost_usd": 0.1-3}]}
 Task 1 must be research on who exactly buys. Never propose paid ads, cold email or posting without the founder. Plain words.
+Decline a business that is illegal, harmful or deceptive (for example scams, fake reviews or dangerous goods): answer ONLY with {"refused": "<one plain sentence why>"} instead.
 ${SAFETY}`;
 
 export async function onboard(env, idea) {
   const ans = await ask(env, [{ role: 'system', content: ONBOARD_SYSTEM }, { role: 'user', content: untrusted(idea, 500) }], { maxTokens: 1100 });
   const j = ans ? firstJson(ans.text) : null;
+  // A declined idea makes no business: the model says why in one sentence and the API shows it.
+  if (typeof j?.refused === 'string' && j.refused.trim()) return { refused: true, reason: s(j.refused, 200) };
   const name = suggestName(idea);
   if (j && Array.isArray(j.tasks)) {
     const tasks = j.tasks.map(cleanTask).filter(Boolean).slice(0, 6);

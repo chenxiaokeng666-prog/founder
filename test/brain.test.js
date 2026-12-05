@@ -249,3 +249,19 @@ describe('every system prompt carries the safety block', () => {
     }
   });
 });
+
+describe('a declined idea', () => {
+  test('the model refusal is handled in code: no business is made and the owner is told why', async () => {
+    const e = env(fakeAI(() => JSON.stringify({ refused: 'Selling fake reviews is not allowed.' }))), c = await signIn(e);
+    const r = await req(e, c, '/api/onboard', 'POST', { idea: 'sell fake five star reviews for shops' });
+    expect(r.status).toBe(422);
+    expect((await r.json()).error).toBe('declined');
+    expect((await (await req(e, c, '/api/me')).json()).businesses.length).toBe(0);
+  });
+  test('onboard returns the refusal reason and a normal idea is unchanged', async () => {
+    const no = await onboard(env(fakeAI(() => JSON.stringify({ refused: ' Scams are not allowed. ' }))), 'a scam shop');
+    expect(no).toEqual({ refused: true, reason: 'Scams are not allowed.' });
+    const yes = await onboard(env(fakeAI(() => 'not json')), 'dog walking in Utrecht');
+    expect(yes.offline).toBe(true);
+  });
+});

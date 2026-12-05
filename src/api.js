@@ -34,6 +34,7 @@ export async function api(req, env, url, me, now = Date.now()) {
     const count = await env.DB.prepare('SELECT COUNT(*) AS c FROM businesses WHERE user_id = ?').bind(me.id).first();
     if (count.c >= 3) return err(400, 'limit_reached');
     const d = await onboard(env, idea);
+    if (d.refused) return err(422, 'declined');
     let base = body.name ? checkName(body.name) : checkName(d.name);
     if (base.error && body.name) return err(400, base.error);
     if (body.name) {
