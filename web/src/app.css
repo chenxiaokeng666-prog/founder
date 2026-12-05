@@ -322,6 +322,8 @@ html,body{color-scheme:light;background:#f6efe7}
 .astryx-button,.astryx-collapsible-trigger{min-height:32px}
 select,.astryx-text-input input,.task-title{min-height:32px}
 .topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-7px -4px}
+/* Focus: text inputs, textareas and selects show a 2px ring in the text colour, 2px outside the box (WCAG 1.4.11: 3:1 against the background). */
+.astryx-text-input:has(>input:focus-visible),.astryx-text-area:has(>textarea:focus-visible),select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media (max-width:760px){
   .astryx-button{min-width:40px;min-height:40px}
   select,.astryx-text-input input{min-height:40px}
@@ -693,6 +695,8 @@ html,body{color-scheme:light;background:#f6efe7}
 .astryx-button,.astryx-collapsible-trigger{min-height:32px}
 select,.astryx-text-input input,.task-title{min-height:32px}
 .topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-7px -4px}
+/* Focus: text inputs, textareas and selects show a 2px ring in the text colour, 2px outside the box (WCAG 1.4.11: 3:1 against the background). */
+.astryx-text-input:has(>input:focus-visible),.astryx-text-area:has(>textarea:focus-visible),select:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media (max-width:760px){
   .astryx-button{min-width:40px;min-height:40px}
   select,.astryx-text-input input{min-height:40px}
