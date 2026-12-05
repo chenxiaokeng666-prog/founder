@@ -10,9 +10,13 @@ const CSP = "default-src 'self'; script-src 'self' https://flisk.si https://flis
 const SECURE = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'strict-transport-security': 'max-age=31536000; includeSubDomains', 'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'cross-origin-opener-policy': 'same-origin', 'content-security-policy': CSP };
 const withSecure = (res) => { const out = new Response(res.body, res); for (const [k, v] of Object.entries(SECURE)) if (!out.headers.has(k)) out.headers.set(k, v); return out; };
 
+// Browsers ask for /favicon.ico on every page; without one that request answered with the 404 page.
+const FAVICON = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232563eb'/><text x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%23ffffff'>F</text></svg>";
+const FAVICON_HEADERS = { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400' };
+
 export const shell = (signedIn) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script defer data-domain="founder.flisk.si" src="https://flisk.sh/a.js"></script>
 <title>Founder · Flisk</title><meta name="description" content="A private cabinet that runs a small app business. Nothing spends, sends or ships without your approval.">
-<meta name="robots" content="${signedIn ? 'noindex, nofollow' : 'index, follow'}"><link rel="stylesheet" href="${APP_CSS_PATH}"></head><body>
+<meta name="robots" content="${signedIn ? 'noindex, nofollow' : 'index, follow'}"><link rel="icon" href="${'data:image/svg+xml,' + encodeURIComponent(FAVICON)}"><link rel="stylesheet" href="${APP_CSS_PATH}"></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Founder" data-icon="founder" data-accent="#2563eb" data-siblings="Grow,Chat,Fleet" defer></script>
 <div id="root"></div><script type="module" src="${APP_JS_PATH}"></script></body></html>`;
 const html = (body) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
@@ -44,6 +48,7 @@ async function route(req, env, url, p) {
   if (url.hostname === 'app.flisk.si') return Response.redirect('https://founder.flisk.si/', 301);
   const asset = appAsset(p); if (asset) return asset;
   const a = await authRoute(req, env, url); if (a) return a;
+  if (p === '/favicon.ico') return new Response(FAVICON, { headers: FAVICON_HEADERS });
   if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /$\nDisallow: /app\nDisallow: /api/\nDisallow: /auth/\n', { headers: { 'content-type': 'text/plain' } });
   const me = await session(req, env);
   if (p.startsWith('/api/')) return me ? api(req, env, url, me) : json(401, { error: 'sign_in' });
