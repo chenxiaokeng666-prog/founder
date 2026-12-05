@@ -1,6 +1,7 @@
 // founder.flisk.si: the private cabinet. Sign-in through login.flisk.si, data in D1, the page built from web/ with Astryx.
 import { authRoute, session } from './auth.js';
-import { api, apiError } from './api.js';
+import { api, apiError, json } from './api.js';
+import { OPENAPI } from './openapi.js';
 import { landingHtml, PREVIEW_HEADERS } from './preview.js';
 import { APP_CSS_PATH, APP_JS_PATH, appAsset } from './app.js';
 import { hasSite, siteRoute, siteTarget } from './site.js';
@@ -50,6 +51,8 @@ async function route(req, env, url, p) {
   const a = await authRoute(req, env, url); if (a) return a;
   if (p === '/favicon.ico') return new Response(FAVICON, { headers: FAVICON_HEADERS });
   if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /$\nDisallow: /app\nDisallow: /api/\nDisallow: /auth/\n', { headers: { 'content-type': 'text/plain' } });
+  // The machine-readable API description (only routes that exist; see test/openapi.test.js).
+  if (p === '/openapi.json' && req.method === 'GET') return json(200, OPENAPI);
   const me = await session(req, env);
   if (p.startsWith('/api/')) return me ? api(req, env, url, me) : apiError(401, 'sign_in');
   const pv = p.match(/^\/app\/b\/([\w-]+)\/preview$/);
