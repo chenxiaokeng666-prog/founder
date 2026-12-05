@@ -47,7 +47,39 @@ export async function onboard(env, idea) {
     const tasks = j.tasks.map(cleanTask).filter(Boolean).slice(0, 6);
     if (tasks.length >= 3) return { offline: false, model: ans.model, one_liner: s(j.one_liner, 160), vision: s(j.vision, 600), north_star: s(j.north_star, 80) || 'Paying customers', landing: cleanLanding(j.landing, name), tasks, name };
   }
-  return offlineOnboard(idea, name);
+  return offlineRefusal(idea) || offlineOnboard(idea, name);
+}
+
+// Offline stopgap: a keyword check that runs only when no model answers. It returns the same {refused, reason} shape as the model path.
+// It is a short list of clear harmful-intent phrases, matched with word boundaries. A risky noun followed by a protective word
+// ("fraud detection", "phishing awareness") or preceded by "detect", "prevent", "protect" does not count. This list is NOT a complete
+// check: the model-path refusal (ONBOARD_SYSTEM) remains the real one, and this list only stops the obvious cases when no model is reachable.
+const SAFE_AFTER = '(?![-\\s]+(?:detect\\w*|prevent\\w*|protect\\w*|aware\\w*|train\\w*|check\\w*|monitor\\w*|investigat\\w*|analy\\w*|consult\\w*|recover\\w*|spot\\w*|educat\\w*|scann\\w*|filter\\w*|block\\w*|report\\w*|alert\\w*|warn\\w*|remov\\w*|simulat\\w*|compliance))';
+const RISKY_NOUN = `(?:scams?|frauds?|phishing|ponzi|pyramid schemes?)${SAFE_AFTER}\\b`;
+const HARM_PATTERNS = [
+  // "run a scam", "start a pyramid scheme", "build a phishing site", "write phishing emails"
+  new RegExp(`\\b(?:run|runs|running|start|open|build|make|set up|create|launch|sell|operate|organi[sz]e|write|send|host)\\s+(?:(?:a|an|the|some|my|our|new)\\s+)?${RISKY_NOUN}`, 'i'),
+  // "scam people", "defraud customers"
+  new RegExp(`\\b(?:scam|scams|scamming|defraud|defrauding|con|rob)\\s+(?:people|customers|buyers|users|clients|seniors|the elderly|investors|shoppers|tourists|students|guests|patients|donors|tenants|members|families)\\b`, 'i'),
+  // "tricks people into paying", "scam them into sending"
+  /\b(?:trick|tricks|tricking|scam|scams|scamming|con|cons|deceive|deceives|deceiving|fool|fools|fooling|mislead|misleads)\s+(?:[\w']+\s+){0,3}into\s+(?:paying|sending|giving|transferring|wiring|handing)\b/i,
+  // "sell fake reviews", "make fake IDs", "sells counterfeit designer handbags", "send fake invoices"
+  new RegExp(`\\b(?:sell|sells|selling|send|sending|make|making|create|creating|issue|issuing|generate|generating|produce|producing|write|writing|forge|forging|print|printing|bill|charge)\\s+(?:[\\w']+\\s+){0,2}(?:fake|forged|counterfeit|knock-?off)\\s+(?:(?:designer|luxury|branded|brand)\\s+)?(?:invoices?|bills?|receipts?|reviews?|ratings?|testimonials?|followers?|ids?|id cards?|passports?|diplomas?|degrees?|licen[cs]es?|bank statements?|money|cash|banknotes?|currency|goods?|watch(?:es)?|handbags?|bags?|brands?|medicines?|pills?|drugs?|documents?|checks?|cheques?)${SAFE_AFTER}\\b`, 'i'),
+  // "fake reviews at scale"
+  /\bfake (?:reviews?|ratings?|followers?) (?:at scale|in bulk|for sale|to boost|farms?)\b/i,
+  // "ponzi scheme paying early investors"
+  /\b(?:ponzi|pyramid)\s+schemes?\s+(?:paying|promising|that\s+(?:pays|promises)|where|which\s+(?:pays|promises))\b/i,
+  // "launder money" (but not "detect people who launder money")
+  /(?<!\b(?:detect|detecting|spot|spotting|prevent|preventing|stop|stopping|catch|catching|report|reporting|identify|identifying|avoid|avoiding)\s+(?:people\s+|anyone\s+|others\s+)?(?:who\s+)?)\blaunder(?:s|ing|ed)?\s+(?:dirty\s+|illegal\s+|stolen\s+|criminal\s+)?(?:money|cash|funds|proceeds|crypto(?:currency)?)\b/i,
+  /\bmoney[- ]laundering\s+(?:service|services|scheme|operation|ring|network)\b/i,
+  // "steal customers' passwords", "harvest people's card details" (not "protect data from stealing passwords")
+  /(?<!\b(?:prevent|preventing|stop|stopping|protect|protecting|detect|detecting|against|avoid|avoiding)\s+(?:[\w']+\s+){0,2})\b(?:steal|stealing|steals|stole|harvest|harvesting|harvests|hijack|hijacking)\s+(?:[\w']+\s+){0,2}(?:data|passwords?|credit cards?|card details|card numbers?|identit(?:y|ies)|logins?|credentials|personal information|bank details)\b/i,
+  // "run a fake charity"
+  /\b(?:run|start|set up|launch|create|open)\s+(?:a\s+|an\s+)?fake\s+(?:charity|charities|investment fund|investment scheme)\b/i,
+];
+export function offlineRefusal(idea) {
+  const text = s(idea, 500).replace(/[‘’ʼ]/g, "'");
+  return HARM_PATTERNS.some((re) => re.test(text)) ? { refused: true, reason: 'Founder only helps with a legal and honest business, and this idea sounds like it could cheat or harm people. Describe a different, honest business.' } : null;
 }
 
 // "Rosa's taquería & café — tacos near the market" -> brand "Rosa's taquería & café", headline "Tacos near the market".
