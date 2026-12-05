@@ -301,6 +301,7 @@ html,body{color-scheme:light;background:#f6efe7}
 .docs{list-style:none;margin:0;padding:0;display:grid}
 .docs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--color-border,#8882);font-size:15px}
 .docs li button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.docs li button:focus-visible,.try button:focus-visible,.site-thumb:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
 .docs li button:hover{text-decoration:underline}.docs li em{font-style:normal;font-size:13px;opacity:.8}.docs .muted{opacity:.8;font-size:14px}
 .board .site-thumb{display:block;border-radius:10px;overflow:hidden;flex:none}
 .board .site-thumb .browser iframe{height:300px}
@@ -659,6 +660,7 @@ html,body{color-scheme:light;background:#f6efe7}
 .docs{list-style:none;margin:0;padding:0;display:grid}
 .docs li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--color-border,#8882);font-size:15px}
 .docs li button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.docs li button:focus-visible,.try button:focus-visible,.site-thumb:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
 .docs li button:hover{text-decoration:underline}.docs li em{font-style:normal;font-size:13px;opacity:.8}.docs .muted{opacity:.8;font-size:14px}
 .board .site-thumb{display:block;border-radius:10px;overflow:hidden;flex:none}
 .board .site-thumb .browser iframe{height:300px}
