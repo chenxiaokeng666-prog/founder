@@ -1,4 +1,4 @@
-# founder.flisk.si: the private cabinet. Deploy by hand: bunx wrangler@4 deploy (the user's call).
+# founder.flisk.si: the private cabinet. Deployed by .github/workflows/deploy.yml on merge to main (or by hand: bunx wrangler@4 deploy).
 # Secrets: SESSION_SECRET, INFERENCE_KEY (inference.flisk.si fallback). Models: inference only.
 # Secret: SESSION_SECRET (wrangler secret put SESSION_SECRET). Rotating it signs everyone out, nothing else.
 name = "flisk-founder"
