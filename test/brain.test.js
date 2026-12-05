@@ -84,6 +84,13 @@ describe('chat', () => {
     expect(mail.kind).toBe('growth'); expect(mail.title).toBe('Write a short launch email to my first users');
     expect((await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'how are we doing?' })).json()).proposed).toBe(null);
   });
+  test('offline chat turns "put my page online" into an engineering job the publish step recognises', async () => {
+    const e = env(), c = await signIn(e);
+    const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
+    const put = (await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'Put my web page online' })).json()).proposed;
+    expect(put.kind).toBe('engineering'); expect(put.title).toBe('Put my web page online');
+    expect(put.title).toMatch(/web page online|publish/i);
+  });
 });
 
 describe('running tasks', () => {

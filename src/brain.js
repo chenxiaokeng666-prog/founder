@@ -77,7 +77,8 @@ export async function chat(env, b, tasks, history, text) {
   const said = interpretChat(ans?.text);
   if (said) return { ...said, offline: false };
   // Offline: the one useful thing without a model is turning the request into a proposed task.
-  const want = /^(please |can you |could you |pls )?(add|build|make|write|create|research|find|draft|fix|set up|plan|check|list|suggest|prepare)\b/i.test(s(text, 200));
+  // "publish" and "put ... online" are how an owner asks to put the page back online after taking it offline.
+  const want = /^(please |can you |could you |pls )?(add|build|make|write|create|research|find|draft|fix|set up|plan|check|list|suggest|prepare|publish|put\b.*\bonline)\b/i.test(s(text, 200));
   // The title drops "please" and "can you", and writing requests are growth jobs (not engineering, which means building or publishing).
   const kind = /research|find|compare/i.test(text) ? 'research' : /\b(write|draft|email|post|copy|announce)\b/i.test(text) ? 'growth' : 'engineering';
   return {
