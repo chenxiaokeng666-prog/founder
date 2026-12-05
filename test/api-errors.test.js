@@ -59,3 +59,10 @@ describe('error bodies', () => {
     for (const c of codes) expect(HINTS[c], `no hint for ${c}`).toBeTruthy();
   });
 });
+
+test('a declined idea has its own hint and is documented as 422', async () => {
+  const { HINTS } = await import('../src/api.js');
+  const { OPENAPI } = await import('../src/openapi.js');
+  expect(HINTS.declined).toMatch(/legal and honest/);
+  expect(Object.keys(OPENAPI.paths['/api/onboard'].post.responses)).toContain('422');
+});

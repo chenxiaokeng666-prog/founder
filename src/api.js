@@ -16,6 +16,7 @@ export const HINTS = {
   sign_in: 'Sign in first, then send the request again.',
   server_error: 'Something went wrong on our side; try again in a moment.',
   too_long: 'Shorten the text to the stated limit and send it again.',
+  declined: 'Founder only helps with a legal and honest business; describe a different idea.',
   idea_short: 'Describe the idea in at least 8 characters so a plan can be made.',
   limit_reached: 'An account can hold up to 3 businesses; delete one before making another.',
   name_taken: 'Pick a different business name, because this one is already in use.',

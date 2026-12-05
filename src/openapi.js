@@ -3,7 +3,7 @@
 const ERR = { $ref: '#/components/schemas/Error' };
 const json = (description, schema = { type: 'object' }) => ({ description, content: { 'application/json': { schema } } });
 // The HTTP status each refusal code is sent with (see src/api.js); responses are keyed by status, not by code.
-const STATUS = { sign_in: 401, over_cap: 402, bad_origin: 403, not_found: 404, json_only: 415,
+const STATUS = { sign_in: 401, over_cap: 402, bad_origin: 403, not_found: 404, json_only: 415, declined: 422,
   name_taken: 409, name_held: 409, already_decided: 409, approval_mismatch: 409, business_stopped: 409, not_failed: 409, not_started: 409, page_not_online: 409, no_test: 409 };
 const errors = (...codes) => {
   const out = {};
@@ -25,7 +25,7 @@ export const OPENAPI = {
   security: [{ session: [] }],
   paths: {
     '/api/me': { get: { operationId: 'me', summary: 'The signed-in person and their businesses.', responses: { 200: json('Account and businesses.'), ...errors('sign_in') } } },
-    '/api/onboard': { post: { operationId: 'onboard', summary: 'Make a business plan from a short idea.', requestBody: body(obj({ idea: { type: 'string', maxLength: 500 }, name: { type: 'string' } })), responses: { 201: json('Business created as paused.'), ...errors('too_long', 'idea_short', 'limit_reached', 'name_invalid', 'name_reserved', 'name_taken', 'name_held', 'bad_origin', 'json_only', 'sign_in') } } },
+    '/api/onboard': { post: { operationId: 'onboard', summary: 'Make a business plan from a short idea.', requestBody: body(obj({ idea: { type: 'string', maxLength: 500 }, name: { type: 'string' } })), responses: { 201: json('Business created as paused.'), ...errors('too_long', 'idea_short', 'declined', 'limit_reached', 'name_invalid', 'name_reserved', 'name_taken', 'name_held', 'bad_origin', 'json_only', 'sign_in') } } },
     '/api/businesses': { post: { operationId: 'createBusiness', summary: 'Create an empty business (paused).', requestBody: body(obj({ name: { type: 'string' }, one_liner: { type: 'string', maxLength: 160 }, north_star: { type: 'string', maxLength: 80 } })), responses: { 201: json('Business created.'), ...errors('limit_reached', 'name_invalid', 'name_reserved', 'name_taken', 'name_held', 'bad_origin', 'json_only', 'sign_in') } } },
     '/api/businesses/{id}': {
       parameters: [bid],
