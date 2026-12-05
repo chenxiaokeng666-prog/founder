@@ -1,5 +1,7 @@
 // The founder API as the page sees it: one fetch helper that turns error codes into plain words, plus the small formatters.
 export const money = (n) => '$' + Number(n || 0).toFixed(2).replace(/\.00$/, '');
+// Revenue is not tracked yet: say so, never a fake $0.
+export const moneyIn = (d) => d.revenue == null ? 'Money in: not tracked yet' : money(d.revenue) + ' in';
 export const ERR = {
   name_invalid: 'Use only small letters, numbers and dashes, like marios-pizza.', name_reserved: 'That name is not available. Please pick another.',
   name_taken: 'Someone already uses that name. Please pick another.', name_held: 'That name is not available for 30 more days. Please pick another.', limit_reached: 'You can have up to 3 businesses for now.',

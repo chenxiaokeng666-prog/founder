@@ -244,3 +244,17 @@ describe('long input is refused, not cut', () => {
     expect(chat.status).toBe(200);
   });
 });
+
+describe('business numbers are real, not placeholders', () => {
+  test('job totals count every job, and revenue is null when not tracked', async () => {
+    const { e, a, id } = await setup();
+    const now = Date.now();
+    for (let i = 0; i < 120; i++) {
+      await e.DB.prepare('INSERT INTO work_items (id, business_id, kind, title, body, spend_kind, cost_usd, status, hash, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(`w${i}`, id, 'research', `t${i}`, '', 'llm', 0, i < 30 ? 'done' : 'proposed', 'h', now + i).run();
+    }
+    const d = await (await req(e, a, `/api/businesses/${id}`)).json();
+    expect(d.jobs).toEqual({ total: 120, done: 30 });
+    expect(d.revenue).toBeNull();
+  });
+});
