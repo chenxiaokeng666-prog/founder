@@ -10,6 +10,7 @@ export const ERR = {
   not_found: 'This business could not be found.', server_error: 'Something went wrong on our end. Please try again.',
   json_only: 'This request could not be processed. Please refresh the page and try again.', bad_origin: 'This request could not be verified. Please refresh the page and try again.',
   sign_in: 'Please sign in again to continue.', empty: 'Please enter a message before sending it.',
+  too_long: 'That is too long. Please shorten it and try again. Nothing was sent.',
   no_test: 'There is no active test to update yet.', page_not_online: 'Your web page is not online yet.',
   variant_empty: 'Add at least one change before saving the test.',
   network_error: "We couldn't connect to Founder. Check your internet connection and try again.",

@@ -225,3 +225,22 @@ describe('names under app.flisk.si that ship owns', () => {
     expect((await worker.fetch(at('hello-octo.app.flisk.si'), env())).status).toBe(404);
   });
 });
+
+describe('long input is refused, not cut', () => {
+  test('an idea or chat message over the limit gets too_long and nothing is saved', async () => {
+    const { e, a, id } = await setup();
+    const idea = await req(e, a, '/api/onboard', 'POST', { idea: 'x'.repeat(501) });
+    expect(idea.status).toBe(400);
+    expect((await idea.json()).error).toBe('too_long');
+    const chat = await req(e, a, `/api/businesses/${id}/chat`, 'POST', { text: 'y'.repeat(1001) });
+    expect(chat.status).toBe(400);
+    expect((await chat.json()).error).toBe('too_long');
+    const after = await (await req(e, a, `/api/businesses/${id}`)).json();
+    expect(after.messages.length).toBe(0);
+  });
+  test('exactly the limit is accepted', async () => {
+    const { e, a, id } = await setup();
+    const chat = await req(e, a, `/api/businesses/${id}/chat`, 'POST', { text: 'z'.repeat(1000) });
+    expect(chat.status).toBe(200);
+  });
+});

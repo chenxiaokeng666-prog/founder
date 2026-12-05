@@ -27,6 +27,8 @@ export async function api(req, env, url, me, now = Date.now()) {
     return json(200, { user: me, businesses: list });
   }
   if (p === '/api/onboard' && m === 'POST') {
+    // Too long is refused, not cut: a plan made from a clipped idea would silently ignore the rest of it.
+    if (String(body.idea ?? '').trim().length > 500) return err(400, 'too_long');
     const idea = str(body.idea, 500);
     if (idea.length < 8) return err(400, 'idea_short');
     const count = await env.DB.prepare('SELECT COUNT(*) AS c FROM businesses WHERE user_id = ?').bind(me.id).first();
@@ -98,6 +100,7 @@ export async function api(req, env, url, me, now = Date.now()) {
         draft: draft ? { ...JSON.parse(draft.data), offline: Boolean(draft.offline) } : null, messages: msgs });
     }
     if (sub === '/chat' && m === 'POST') {
+      if (String(body.text ?? '').trim().length > 1000) return err(400, 'too_long');
       const text = str(body.text, 1000); if (!text) return err(400, 'empty');
       const tasks = (await env.DB.prepare('SELECT title, status FROM work_items WHERE business_id = ? ORDER BY created DESC LIMIT 15').bind(b.id).all()).results;
       const hist = (await env.DB.prepare('SELECT role, content FROM messages WHERE business_id = ? ORDER BY at DESC LIMIT 10').bind(b.id).all()).results.reverse();
