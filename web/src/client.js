@@ -8,7 +8,7 @@ export const ERR = {
   north_star_missing: 'First fill in “How we measure success”.', over_cap: 'This costs more than your monthly limit. Raise the limit, or say no to it.',
   approval_mismatch: 'This job changed. Please look at it again.', business_stopped: 'Everything is stopped. Press Start first.', not_started: 'Press Start first.',
   already_decided: 'This job was already answered. It is up to date in your list.', not_failed: 'Only a job that did not work can be tried again.',
-  confirm_name: 'Type the name exactly as shown.', cap_invalid: 'A limit can be from $0 to $10,000.', work_invalid: 'Write what the job is, and a cost from $0 to $1,000.', idea_short: 'Please write a few more words.',
+  confirm_name: 'Type the name exactly as shown.', cap_invalid: 'A limit can be from $0 to $10,000.', work_invalid: 'Write what the job is, and a cost from $0 to $1,000.', idea_short: 'Please write a few more words.', declined: 'Founder can only help with a legal and honest business. Please describe another idea.',
   not_found: 'This business could not be found.', server_error: 'Something went wrong on our end. Please try again.',
   json_only: 'This request could not be processed. Please refresh the page and try again.', bad_origin: 'This request could not be verified. Please refresh the page and try again.',
   sign_in: 'Please sign in again to continue.', empty: 'Please enter a message before sending it.',
