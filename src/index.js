@@ -1,6 +1,6 @@
 // founder.flisk.si: the private cabinet. Sign-in through login.flisk.si, data in D1, the page built from web/ with Astryx.
 import { authRoute, session } from './auth.js';
-import { api, json } from './api.js';
+import { api, apiError } from './api.js';
 import { landingHtml, PREVIEW_HEADERS } from './preview.js';
 import { APP_CSS_PATH, APP_JS_PATH, appAsset } from './app.js';
 import { hasSite, siteRoute, siteTarget } from './site.js';
@@ -34,7 +34,7 @@ export default {
     const res = await route(req, env, url, p).catch((e) => {
       // Logged so `wrangler tail` shows why; the visitor only gets a plain error. No request data (cookies, bodies) is logged.
       console.error('server_error', req.method, p, e?.stack || String(e));
-      return json(500, { error: 'server_error' });
+      return apiError(500, 'server_error');
     });
     return withSecure(res);
   },
@@ -51,7 +51,7 @@ async function route(req, env, url, p) {
   if (p === '/favicon.ico') return new Response(FAVICON, { headers: FAVICON_HEADERS });
   if (p === '/robots.txt') return new Response('User-agent: *\nAllow: /$\nDisallow: /app\nDisallow: /api/\nDisallow: /auth/\n', { headers: { 'content-type': 'text/plain' } });
   const me = await session(req, env);
-  if (p.startsWith('/api/')) return me ? api(req, env, url, me) : json(401, { error: 'sign_in' });
+  if (p.startsWith('/api/')) return me ? api(req, env, url, me) : apiError(401, 'sign_in');
   const pv = p.match(/^\/app\/b\/([\w-]+)\/preview$/);
   if (pv) {
     const row = me && await env.DB.prepare('SELECT b.name, d.data FROM businesses b JOIN drafts d ON d.business_id = b.id WHERE b.id = ? AND b.user_id = ?').bind(pv[1], me.id).first();

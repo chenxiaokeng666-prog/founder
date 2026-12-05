@@ -8,9 +8,41 @@ import { checkName, HOLD_MS, KINDS, SPEND, workHash } from './policy.js';
 
 const id = () => crypto.randomUUID();
 export const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...extra } });
-const err = (status, code) => json(status, { error: code });
+// Every error body carries the same 'error' value as before, plus a stable snake_case 'code' (the same value) and a one-sentence 'hint' for people and agents.
+export const HINTS = {
+  bad_origin: 'Send changes from the Founder page itself; requests from other sites are refused.',
+  json_only: 'Send the request body as JSON with the content-type application/json.',
+  not_found: 'Check the business or work id; it must belong to the signed-in account.',
+  sign_in: 'Sign in first, then send the request again.',
+  server_error: 'Something went wrong on our side; try again in a moment.',
+  too_long: 'Shorten the text to the stated limit and send it again.',
+  idea_short: 'Describe the idea in at least 8 characters so a plan can be made.',
+  limit_reached: 'An account can hold up to 3 businesses; delete one before making another.',
+  name_taken: 'Pick a different business name, because this one is already in use.',
+  name_held: 'This name was used by a recently deleted business and is held for a while; pick another.',
+  name_invalid: 'Use 3 to 31 lowercase letters, digits or single hyphens, not starting or ending with a hyphen.',
+  name_reserved: 'This name is reserved for Flisk; pick a different one.',
+  empty: 'Send a non-empty text value.',
+  cap_invalid: 'Set each cap to a number from 0 to 10000.',
+  confirm_name: 'Send the business name again in the confirm field to delete it.',
+  work_invalid: 'Send a kind, a title and a cost between 0 and 1000.',
+  north_star_missing: 'Set a north star (one number to track) in settings before starting the business.',
+  over_cap: 'This job would go over its monthly cap; raise the cap or wait for next month.',
+  already_decided: 'This job already has a decision, so it cannot be changed again.',
+  approval_mismatch: 'The job changed since you viewed it; reload it and approve again.',
+  business_stopped: 'The business is stopped; start it before approving jobs.',
+  not_failed: 'Only a failed job can be retried.',
+  not_started: 'Start the business before running jobs.',
+  page_not_online: 'Publish the web page before running an A/B test.',
+  variant_empty: 'Give the test version at least one headline, sub line or button text.',
+  no_test: 'There is no running A/B test to end.',
+};
+const FALLBACK_HINT = 'The request was refused; check the error code and try again.';
+// An error body: the 'error' value is unchanged; 'code' repeats it in the stable machine-readable form.
+export const apiError = (status, code, extra = {}) => json(status, { ...extra, error: code, code, hint: HINTS[code] ?? FALLBACK_HINT });
+const err = (status, code) => apiError(status, code);
 // A lifecycle result is either the body to send, or { http, error, ... } for a refusal.
-const reply = ({ http, ...rest }) => (rest.error ? json(http, rest) : json(200, rest));
+const reply = ({ http, ...rest }) => (rest.error ? apiError(http, rest.error, rest) : json(200, rest));
 const str = (v, max) => String(v ?? '').trim().slice(0, max);
 
 export async function api(req, env, url, me, now = Date.now()) {
