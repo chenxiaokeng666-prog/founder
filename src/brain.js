@@ -78,10 +78,12 @@ export async function chat(env, b, tasks, history, text) {
   if (said) return { ...said, offline: false };
   // Offline: the one useful thing without a model is turning the request into a proposed task.
   const want = /^(please |can you |could you |pls )?(add|build|make|write|create|research|find|draft|fix|set up|plan|check|list|suggest|prepare)\b/i.test(s(text, 200));
+  // The title drops "please" and "can you", and writing requests are growth jobs (not engineering, which means building or publishing).
+  const kind = /research|find|compare/i.test(text) ? 'research' : /\b(write|draft|email|post|copy|announce)\b/i.test(text) ? 'growth' : 'engineering';
   return {
     offline: true,
     reply: want ? 'I wrote that down as a new job. Say yes to it in your job list when you are ready.' : 'I cannot answer questions right now. Tell me a job instead, like “write a summer menu”, and I will add it for you to say yes to.',
-    propose: want ? cleanTask({ kind: /research|find|compare/i.test(text) ? 'research' : 'engineering', title: cap(s(text, 90).replace(/^(please |pls )?(can|could|would) you (please )?/i, '').replace(/[?.!]+$/, '')), body: 'You asked for this in the chat.', spend_kind: 'llm', cost_usd: 0.5 }) : null,
+    propose: want ? cleanTask({ kind, title: cap(s(text, 90).replace(/^((please|pls) )?((can|could|would) you )?(please )?/i, '').replace(/[?.!]+$/, '')), body: 'You asked for this in the chat.', spend_kind: 'llm', cost_usd: 0.5 }) : null,
   };
 }
 

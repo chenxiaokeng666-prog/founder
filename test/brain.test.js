@@ -80,6 +80,8 @@ describe('chat', () => {
     const e = env(), c = await signIn(e);
     const { id } = await (await req(e, c, '/api/onboard', 'POST', { idea: 'dog walking in Utrecht' })).json();
     expect((await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'research dog parks' })).json()).proposed.kind).toBe('research');
+    const mail = (await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'Please write a short launch email to my first users' })).json()).proposed;
+    expect(mail.kind).toBe('growth'); expect(mail.title).toBe('Write a short launch email to my first users');
     expect((await (await req(e, c, `/api/businesses/${id}/chat`, 'POST', { text: 'how are we doing?' })).json()).proposed).toBe(null);
   });
 });
