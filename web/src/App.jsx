@@ -560,8 +560,8 @@ function Business({id, onChange, onDeleted, businesses, go}) {
             <tbody>{Object.keys(SPEND_LABEL).map((k) => <tr key={k}><td>{SPEND_LABEL[k]}</td><td>{d.caps[k] ? money(d.caps[k]) : 'off'}</td><td>{money(Math.max(0, d.spent[k]))}</td><td>{money(Math.max(0, d.caps[k] - Math.max(0, d.spent[k])))}</td></tr>)}</tbody></table>
           {/* From the businesses diagrams: scorecard verdict (keep / change / stop / grow), given addresses, guardrails. */}
           <div className="sec-h"><h3>How it is going</h3><span className="sub">checked after each batch of jobs</span></div>
-          <div className="verdict"><b>{done === 0 ? 'Too early to tell' : 'Keep going'}</b>
-            <Text type="supporting" color="secondary">{done === 0 ? 'After the first jobs, you get one clear answer: keep going, change course, grow, or stop.' : 'No sales yet, so the advice is to keep going. You will see "grow" once customers come.'}</Text></div>
+          <div className="verdict"><b>{done === 0 ? 'Too early to tell' : 'No verdict yet'}</b>
+            <Text type="supporting" color="secondary">{done === 0 ? 'After the first jobs, you get one clear answer: keep going, change course, grow, or stop.' : 'Sales are not tracked yet, so no keep, change, grow or stop call is made.'}</Text></div>
           <div className="sec-h"><h3>Your addresses</h3><span className="sub">kept for you</span></div>
           <dl className="nums addr">
             <dt>Web page</dt><dd>{d.site?.published ? <a href={siteUrl(b.name)} target="_blank" rel="noopener">{siteLabel(b.name)}</a> : siteLabel(b.name)} <em>{d.site?.published ? 'online' : 'not online yet'}</em></dd>
