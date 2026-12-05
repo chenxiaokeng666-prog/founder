@@ -98,7 +98,7 @@ function Onboard({onCreated}) {
   };
   if (busy) return (
     <div className="page narrow"><Card><VStack gap={4}>
-      <HStack gap={2} align="center"><Avatar name="Founder" size="small" /><Heading level={2}>Making your plan</Heading></HStack>
+      <HStack gap={2} align="center"><Avatar name="Founder" size="sm" /><Heading level={2}>Making your plan</Heading></HStack>
       <ProgressBar label="Making your plan" isLabelHidden isIndeterminate />
       <VStack gap={2}>{STEPS.map((s, i) => <HStack key={s} gap={2} align="center"><Icon icon={i < Math.min(tick, STEPS.length) ? CheckCircleIcon : ClockIcon} size="sm" /><Text color={i < tick ? 'primary' : 'secondary'}>{s}</Text></HStack>)}</VStack>
       <Text type="supporting" color="secondary">Nothing is put online, sent or paid. You check everything next.</Text>
@@ -688,7 +688,7 @@ export default function App() {
         {me.businesses.length < 3 && <Button label="Add a business" size="sm" variant={p === '/app/new' ? 'primary' : 'ghost'} icon={ic(PlusIcon)} onClick={() => go('/app/new')} />}
         <span style={{flex: 1}} />
         <button className="topbar-link" onClick={() => go('/app/safety')}><Icon icon={LockClosedIcon} size="sm" /><span>How we keep you safe</span></button>
-        <span className="topbar-user"><Avatar name={me.user.login} size="small" /><span data-flisk-login="">{me.user.login}</span><a href="/auth/out">Sign out</a></span>
+        <span className="topbar-user"><Avatar name={me.user.login} size="sm" /><span data-flisk-login="">{me.user.login}</span><a href="/auth/out">Sign out</a></span>
       </header>
       <main className="app-main">{view}</main>
     </div>
