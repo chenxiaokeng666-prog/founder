@@ -91,6 +91,8 @@ describe('data', () => {
     const { e, a, id } = await setup();
     const ex = await (await req(e, a, `/api/businesses/${id}/export`)).json();
     expect(ex.format).toBe('founder-export.v1'); expect(ex.audit.length).toBeGreaterThan(0);
+    // Every table that delete clears is in the export: the chat, the page draft and the other rows the README promises.
+    for (const k of ['messages', 'draft', 'site', 'experiments', 'experiment_counts']) expect(Array.isArray(ex[k])).toBe(true);
     expect((await req(e, a, `/api/businesses/${id}`, 'DELETE', { confirm: 'nope' })).status).toBe(400);
     expect((await req(e, a, `/api/businesses/${id}`, 'DELETE', { confirm: 'acme' })).status).toBe(200);
     expect(e.DB.raw.query('SELECT COUNT(*) c FROM audit').get().c).toBe(0);
