@@ -17,7 +17,7 @@ const FAVICON_HEADERS = { 'content-type': 'image/svg+xml', 'cache-control': 'pub
 
 export const shell = (signedIn) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script defer data-domain="founder.flisk.si" src="https://flisk.sh/a.js"></script>
 <title>Founder · Flisk</title><meta name="description" content="A private cabinet that runs a small app business. Nothing spends, sends or ships without your approval.">
-<meta name="robots" content="${signedIn ? 'noindex, nofollow' : 'index, follow'}"><link rel="icon" href="${'data:image/svg+xml,' + encodeURIComponent(FAVICON)}"><link rel="stylesheet" href="${APP_CSS_PATH}"></head><body>
+<meta name="robots" content="${signedIn ? 'noindex, nofollow' : 'index, follow'}"><link rel="icon" href="${'data:image/svg+xml,' + encodeURIComponent(FAVICON)}"><link rel="service-desc" type="application/openapi+json" href="/openapi.json"><link rel="stylesheet" href="${APP_CSS_PATH}"></head><body>
 <script src="https://flisk.si/assets/bar.js" data-product="Founder" data-icon="founder" data-accent="#2563eb" data-siblings="Grow,Chat,Fleet" defer></script>
 <div id="root"></div><script type="module" src="${APP_JS_PATH}"></script></body></html>`;
 const html = (body) => new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });

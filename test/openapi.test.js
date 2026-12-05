@@ -42,3 +42,10 @@ describe('openapi.json', () => {
     });
   }
 });
+
+describe('landing page', () => {
+  test('head links the API description as service-desc', async () => {
+    const html = await (await worker.fetch(new Request(O + '/'), env())).text();
+    expect(html).toContain('<link rel="service-desc" type="application/openapi+json" href="/openapi.json">');
+  });
+});
