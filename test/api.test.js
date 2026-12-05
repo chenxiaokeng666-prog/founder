@@ -50,6 +50,16 @@ describe('privacy', () => {
     const { e } = await setup();
     expect((await req(e, 'fdr_s=gh_1%7Calice%7C99999999999999%7Cforged', '/api/me')).status).toBe(401);
   });
+  test('a malformed session cookie counts as signed out, not a server error', async () => {
+    const { e } = await setup();
+    for (const bad of ['fdr_s=%', 'fdr_s=%E0%A4%A', 'fdr_s=abc%ZZ']) {
+      expect((await req(e, bad, '/api/me')).status).toBe(401);
+      const page = await worker.fetch(new Request(`${O}/app`, { headers: { cookie: bad } }), e);
+      expect(page.status).toBe(302);
+      expect(page.headers.get('location')).toBe('/auth/start');
+      expect((await worker.fetch(new Request(`${O}/`, { headers: { cookie: bad } }), e)).status).toBe(200);
+    }
+  });
   test('dev login only on localhost', async () => {
     const r = await worker.fetch(new Request('https://founder.flisk.si/auth/dev?login=x'), env());
     expect(r.status).toBe(404); expect(r.headers.getSetCookie().length).toBe(0);

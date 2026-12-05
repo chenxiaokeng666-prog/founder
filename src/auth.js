@@ -15,7 +15,9 @@ const cookie = (n, v, maxAge) => `${n}=${v}; Path=/; HttpOnly; Secure; SameSite=
 
 // { id, login } of the signed-in person, or null.
 export async function session(req, env, now = Date.now()) {
-  const [id, login, exp, sig] = decodeURIComponent(cookieOf(req, COOKIE)).split('|');
+  let parts;
+  try { parts = decodeURIComponent(cookieOf(req, COOKIE)).split('|'); } catch { return null; } // a malformed %-escape is just a bad session
+  const [id, login, exp, sig] = parts;
   if (!id || !sig || !env.SESSION_SECRET || !(Number(exp) > now)) return null;
   return eq(sig, await mac(env.SESSION_SECRET, `${id}|${login}|${exp}`)) ? { id, login } : null;
 }
