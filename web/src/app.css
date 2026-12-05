@@ -318,6 +318,10 @@ html,body{color-scheme:light;background:#f6efe7}
 .try button{all:unset;cursor:pointer;font-size:15px;color:var(--color-text-accent,inherit);padding:3px 0}.try button:hover{text-decoration:underline}
 /* Hit areas: on phone widths (max-width 760px) every control is at least 40x40 CSS px. Buttons and fields grow; small links keep their look and get an invisible ::after that widens the target. */
 .topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}
+/* Desktop: at least 32px tall. Buttons, fields and selects grow a little; small links get the same invisible ::after. */
+.astryx-button,.astryx-collapsible-trigger{min-height:32px}
+select,.astryx-text-input input,.task-title{min-height:32px}
+.topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-7px -4px}
 @media (max-width:760px){
   .astryx-button{min-width:40px;min-height:40px}
   select,.astryx-text-input input{min-height:40px}
@@ -685,6 +689,10 @@ html,body{color-scheme:light;background:#f6efe7}
 .try button{all:unset;cursor:pointer;font-size:15px;color:var(--color-text-accent,inherit);padding:3px 0}.try button:hover{text-decoration:underline}
 /* Hit areas: on phone widths (max-width 760px) every control is at least 40x40 CSS px. Buttons and fields grow; small links keep their look and get an invisible ::after that widens the target. */
 .topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}
+/* Desktop: at least 32px tall. Buttons, fields and selects grow a little; small links get the same invisible ::after. */
+.astryx-button,.astryx-collapsible-trigger{min-height:32px}
+select,.astryx-text-input input,.task-title{min-height:32px}
+.topbar-link::after,.topbar-user a::after,.link::after,.docs li button::after,.try button::after{content:"";position:absolute;inset:-7px -4px}
 @media (max-width:760px){
   .astryx-button{min-width:40px;min-height:40px}
   select,.astryx-text-input input{min-height:40px}

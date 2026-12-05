@@ -26,10 +26,21 @@ describe('touch hit areas in the web app', () => {
     expect(css).toContain(POSITIONED);
   });
 
+  test('buttons, fields and small links are at least 32px tall on desktop', async () => {
+    const css = await cssText();
+    expect(css).toMatch(/\.astryx-button,\.astryx-collapsible-trigger\{min-height:32px\}/);
+    expect(css).toMatch(/select,\.astryx-text-input input,\.task-title\{min-height:32px\}/);
+    const ext = css.match(/\.topbar-link::after,[^{]*\{content:"";position:absolute;inset:-(\d+)px -(\d+)px\}/);
+    expect(ext).not.toBeNull();
+    // The 19px-tall topbar text link is the shortest desktop target: 19 + 2 x v must reach 32.
+    expect(19 + 2 * Number(ext[1])).toBeGreaterThanOrEqual(32);
+  });
+
   test('the new rules are in both copies of app.css', async () => {
     const css = await cssText();
     // app.css holds two copies of its rules; a rule changed in one must be changed in the other.
     expect(css.split(POSITIONED).length - 1).toBe(2);
     expect(css.split('@media (max-width:760px){\n  .astryx-button{min-width:40px;min-height:40px}').length - 1).toBe(2);
+    expect(css.split('.astryx-button,.astryx-collapsible-trigger{min-height:32px}').length - 1).toBe(2);
   });
 });
