@@ -5,7 +5,8 @@ import { describe, expect, test } from 'bun:test';
 // The ::after only reaches past the element when the element is positioned and does not clip it with overflow.
 const cssText = async () => (await Bun.file(new URL('../web/src/app.css', import.meta.url)).text()).replace(/\/\*[\s\S]*?\*\//g, '');
 const phoneRules = (css) => [...css.matchAll(/@media \(max-width:760px\)\{([\s\S]*?)\n\}/g)].map((m) => m[1]).join('\n');
-const POSITIONED = '.topbar-link,.topbar-user a,.link,.docs li button,.try button{position:relative}';
+// .sec-h .link is listed too: its all:unset (specificity 0,2,0) would otherwise beat .link (0,1,0) and leave it static.
+const POSITIONED = '.topbar-link,.topbar-user a,.link,.sec-h .link,.docs li button,.try button{position:relative}';
 
 describe('touch hit areas in the web app', () => {
   test('buttons and fields are at least 40px on phone widths', async () => {
