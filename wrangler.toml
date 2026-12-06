@@ -1,5 +1,5 @@
 # founder.flisk.si: the private cabinet. Deployed by .github/workflows/deploy.yml on merge to main (or by hand: bunx wrangler@4 deploy).
-# Secrets: SESSION_SECRET, INFERENCE_KEY (inference.flisk.si fallback). Models: inference only.
+# Secrets: SESSION_SECRET (by hand), INFERENCE_KEY (synced by the Deploy workflow from the org secret FLISK_INFERENCE_KEY). Models: inference only.
 # Secret: SESSION_SECRET (wrangler secret put SESSION_SECRET). Rotating it signs everyone out, nothing else.
 name = "flisk-founder"
 main = "src/index.js"
