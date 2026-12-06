@@ -10,8 +10,9 @@ export async function ask(env, messages, { maxTokens = 900, temperature = 0.6 } 
         method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${env.INFERENCE_KEY}` },
         body: JSON.stringify({ model: FLISK_MODEL, messages, max_tokens: maxTokens, temperature }), signal: AbortSignal.timeout(85000),
       });
-      if (res.ok) { const j = await res.json(); const t = j?.choices?.[0]?.message?.content; if (t) return { text: t, model: FLISK_MODEL }; }
-    } catch { /* fall through */ }
+      if (res.ok) { const j = await res.json(); const t = j?.choices?.[0]?.message?.content; if (t) return { text: t, model: FLISK_MODEL }; console.warn('inference: ok but no text'); }
+      else console.warn('inference failed: HTTP', res.status); // status only, never the key or the prompt
+    } catch (e) { console.warn('inference unreachable:', e?.name || 'error'); }
   }
   return null;
 }
