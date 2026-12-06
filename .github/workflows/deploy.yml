@@ -1,6 +1,7 @@
 name: Deploy
 
-# Deploys the Worker after a merge to main. Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Deploys the Worker after a merge to main. Runs in the `production` environment: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# are secrets of that environment (limited to main, with required reviewers), not repo or org secrets.
 # INFERENCE_KEY and SESSION_SECRET are Worker secrets set once with `wrangler secret put`, not here.
 on:
   push:
@@ -18,6 +19,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
